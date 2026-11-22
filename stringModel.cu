@@ -282,6 +282,7 @@ void StringModel::addSS(Substring &ss, int l){
     m_vssNumSum += l;
 
     double Isc_ss {ss.getI(0.0)};
+    // printf("StringModel::addSS(), Isc_ss=%g\n", Isc_ss);///////////////////////t
     if(Isc_ss > m_IscSub) m_IscSub = Isc_ss;
 
     // printf("auau2\n");//////////////////

@@ -125,7 +125,11 @@ private:
     double m_Vmax;
 
     void getJ(const double Rs, const double eta, double J[2], double &E);
-
+    
+    double calcNoGPU();
+    double calcLM();
+    double meshSearch();
+    
 public:
     // Constructors G (W/m^2), T (degC)
     AdaptiveModel(double IscSTC, double VocSTC, double ImpSTC, double VmpSTC, double alphaSc,
@@ -138,8 +142,6 @@ public:
     double calc();
     // double calcRh(double Rs, double eta);//////////////////////t
 
-    double calcNoGPU();
-    double calcLM();
     double calcE(double Rs, double eta);
 
     double get_g() const{ return m_g; }

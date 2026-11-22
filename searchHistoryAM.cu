@@ -140,8 +140,8 @@ void SearchHistoryAM::readFile(){
 	m_vsr.push_back(sr);
 	m_fileLineNum++;
     }
-    printf("SearchHistoryAM::readFile(), file '%s' read.\n",
-	   m_fileName.c_str());///////////////////
+    printf("SearchHistoryAM::readFile(), file '%s' read. m_fileLineNum=%d\n",
+	   m_fileName.c_str(), m_fileLineNum);///////////////////
 }
 
 // /***************************************************************/

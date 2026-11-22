@@ -14,8 +14,8 @@
 /** Constructor     ****************************************************************
  *  出力：m_gc, m_amInit, m_G, m_T, m_Tkel, m_kT, m_etabVt, m_Ib0, m_lnIb0
  *  関数呼び出し：AdaptiveModelのコンストラクター    *******************************/
-Substring::Substring(GlobalConstants &gcc, double GG, double TT): m_gc{gcc}, m_amInit{gcc,GG,TT},
-							       m_G{GG}, m_T{TT}{
+Substring::Substring(GlobalConstants &gcc, double GG, double TT)
+    :m_gc{gcc}, m_amInit{gcc,GG,TT}, m_G{GG}, m_T{TT}{
     m_Tkel = TT+273.15;
     m_kT = 1.380649E-23*m_Tkel;
     m_etabVt = 1.1*m_kT/1.602176634E-19;
@@ -27,8 +27,8 @@ Substring::Substring(GlobalConstants &gcc, double GG, double TT): m_gc{gcc}, m_a
     m_VmaxSum = m_VmaxInit*m_gc.Ns_sub;  // Mar.4,2026
     m_ImaxMin = m_amInit.getImax();  // Mar.4,2026
     m_nVmin = m_gc.Ns_sub*m_amInit.getVmin();
+    
     m_VbMin = -m_etabVt*std::log(m_IbMax/m_Ib0+1.0);
-
     m_VbypassDiodeOn = -m_etabVt*log(1.0E-3/m_Ib0 +1);  // 1mA以上ならオンとみなす
 }
 
@@ -246,15 +246,16 @@ void Substring::getVIafter(int k){
 void Substring::addAM(AdaptiveModel &am, int amNum){
     m_vam.push_back(am);
     m_vamNum.push_back(amNum);
-    // printf("ImaxMax=%g, ImaxMin=%g, VmaxSum=%g\n", m_ImaxMax, m_ImaxMin, m_VmaxSum);/////////
+    // printf("ImaxMax=%g, ImaxMin=%g, VmaxSum=%g\n", m_ImaxMax, m_ImaxMin, m_VmaxSum);/////////t
     double Imax {am.getImax()};
     if(Imax > m_ImaxMax) m_ImaxMax = Imax;
     if(Imax < m_ImaxMin) m_ImaxMin = Imax;
     double Vmax {am.getVmax()};
+    // printf("Vmax=%g\n", Vmax);/////////////////////////t
     m_VmaxSum -= m_VmaxInit*amNum;
     m_VmaxSum += Vmax*amNum;
     m_vamNumSum += amNum;
-    // printf("ImaxMax=%g, ImaxMin=%g, VmaxSum=%g\n", m_ImaxMax, m_ImaxMin, m_VmaxSum);/////////
+    // printf("ImaxMax=%g, ImaxMin=%g, VmaxSum=%g\n", m_ImaxMax, m_ImaxMin, m_VmaxSum);/////////t
 }
 
 /********************************************************************************/

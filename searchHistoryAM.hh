@@ -12,7 +12,7 @@ struct SearchResult{
     // inputs
     double Isc, Voc, Imp, Vmp, Tkel, absA0, absB0;
     // outputs
-    double Rs, eta, Rh, I0, Iph, Emin;
+    double Rs=0.0, eta=1.0, Rh=100.0, I0=1.0e-9, Iph=10.0, Emin=100.0;
 
     bool equal(SearchResult &sr);
 };
@@ -37,7 +37,9 @@ private:
     float m_VocSTC_MD;
     float m_ImpSTC_MD;
     float m_VmpSTC_MD;
-
+    
+    void readFile();
+    void saveFile();
 public:
     SearchHistoryAM(bool haveGPU);
     ~SearchHistoryAM();
@@ -50,9 +52,6 @@ public:
     int haveSearchResult(SearchResult &sr);
     double absDist(SearchResult &sr1, SearchResult &sr2);
     int nearestSearchResult(SearchResult &sr, double &minAbsDist);
-    
-    void readFile();
-    void saveFile();
 };
 
 // /******* 2026.11.3--
