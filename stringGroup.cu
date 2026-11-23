@@ -59,9 +59,15 @@ double StringGroup::getI(double V){
     if(V < m_Vmin) return std::numeric_limits<double>::infinity();
     else if(m_Vmax < V) return -m_Ib0sg;
     else{
-	double I = (m_gc.S-m_vsmNumSum) * m_smInit.getI(V);
+	double I;
+	if(m_vsmNumSum < m_gc.S){
+	    I = (m_gc.S-m_vsmNumSum) * m_smInit.getI(V);
+	    printf("V=%g, m_smInit.getI(V)=%g\n", V, m_smInit.getI(V));//////t
+	}else I = 0.0;
+	
 	for(int i=0; i<m_vsm.size(); i++){
 	    I += m_vsm[i].getI(V)*m_vsmNum[i];
+	    printf("i=%d, V=%g, m_vsm[i].getI(V)=%g\n", i, V, m_vsm[i].getI(V));/////t
 	}
 	return I;
     }
@@ -98,6 +104,7 @@ void StringGroup::getI(double Ik[GlobalConstants::K]){
 /** Calculate stringGroup voltage V (V) for current I (A)    ************************
  *  “ü—ÍF m_Imax, m_Vmin        ***************************************************/
 double StringGroup::getV(double I){
+    printf("StringGroup::getV(), m_Vmin=%g, m_Vmax=%g, getI(m_Vmin)=%g, getI(m_Vmax)=%g\n", m_Vmin, m_Vmax, getI(m_Vmin), getI(m_Vmax));///////////////////////t
     if(m_Imax < I) return m_Vmin;
     else if(-m_Ib0sg <= I && I < m_Imin) return std::numeric_limits<double>::infinity();
     else if(I < -m_Ib0sg) return  std::numeric_limits<double>::quiet_NaN();
@@ -140,13 +147,8 @@ void StringGroup::setGT(double G, double T){
     m_G = G;
     m_T = T;
 
-    if(m_vsmNumSum < m_gc.S){
-        m_smInit.setGT(G, T);
-        printf("m_vsmNumSum < m_gc.S\n");/////////////t
-    }else{
-        printf("no m_vsmNumSum < m_gc.S\n");/////////////t
-    }
-    exit(0);//////////////////////t
+    if(m_vsmNumSum < m_gc.S) m_smInit.setGT(G, T);
+
     for(int i=0; i<m_vsm.size(); i++) m_vsm[i].setGT(G, T);
 
     m_Ib0 = m_smInit.getIb0();
@@ -191,7 +193,7 @@ double StringGroup::operator()(const double V){
 /***************************************************************/
 double StringGroup::getPmax(double &Vmp, double &Imp){
     double Voc {getV(0.0)};
-    // printf("Voc=%g\n", Voc);//////////////////////////////
+    printf("Voc=%g, m_Ib0sg=%g\n", Voc, m_Ib0sg);//////////////////////////////t
 
     // Golden golden;
     // golden.ax = 0.0;

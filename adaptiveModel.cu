@@ -304,7 +304,7 @@ double AdaptiveModel::calc(){
     // 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
     double minDist;
     int minIndex = m_gc.sh.nearestSearchResult(sr, minDist);
-    printf("AdaptiveModel::calc(), minIndex=%d, minDist/5=%g\n", minIndex, minDist/5.0);///////////////////t
+    // printf("AdaptiveModel::calc(), minIndex=%d, minDist/5=%g\n", minIndex, minDist/5.0);///////////////////t
     m_Rs = m_gc.sh.m_vsr[minIndex].Rs;
     m_eta = m_gc.sh.m_vsr[minIndex].eta;
     
@@ -313,8 +313,8 @@ double AdaptiveModel::calc(){
 	m_I0 = m_gc.sh.m_vsr[minIndex].I0;
 	m_Iph = m_gc.sh.m_vsr[minIndex].Iph;
 	Emin = m_gc.sh.m_vsr[minIndex].Emin;
-	printf("calc: haveSearchResult, minIndex=%d, Emin=%g\n",
-	       minIndex, Emin);//////////////////////////t
+	// printf("calc: haveSearchResult, minIndex=%d, Emin=%g\n",
+	//	       minIndex, Emin);//////////////////////////t
 	return Emin;
     }else if(minDist < 0.003*5.0 && calcRh(m_Rs, m_eta) >= 0.0){
 	Emin = calcLM();
@@ -1369,6 +1369,8 @@ void AdaptiveModel::set5params(double Rss, double etaa, double Rhh, double I00, 
     m_Rh = Rhh;
     m_I0 = I00;
     m_Iph = Iphh;
+    m_Imax = getI(m_Vmin);  // 2026.11.23
+    m_Vmax = getV(m_Imin);
 }
 
 /********************     **********************************************************/

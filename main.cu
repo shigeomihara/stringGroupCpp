@@ -56,14 +56,15 @@ int main(void){
     auto start = std::chrono::system_clock::now();
     std::cout << std::setprecision(20); //////////////////t
 
-    // PCSData pd(gc);
-    // SimPCSData spd;
-    // // pd.readFile("Dat/GTIVTime201905.dat");
-    // pd.readFile("Dat/GTIVTime201905G03.dat");
+    PCSData pd(gc);
+    SimPCSData spd;
+    // pd.readFile("Dat/GTIVTime201905.dat");
+    pd.readFile("Dat/GTIVTime201905G03.dat");
     // pd.makeSimPCSData05(spd);
-    // // pd.makeSimPCSData05Iph(spd);
+    // pd.makeSimPCSData05Iph(spd);
+    pd.makeSimPCSData05RsValue(spd);
 
-    stringGroupParamEstim2(gc);
+    // stringGroupParamEstim2(gc);
     
     // AdaptiveModel am(gc, 1000.0, 25.0, true);
     // am.calc();
@@ -152,22 +153,10 @@ void stringGroupParamEstim2(GlobalConstants gc){
     StringGroup sg {gc, 1000.0, 25.0};
     sg.distSTCParams();
 
-    // for(int s=0; s<sg.m_vsm.size(); s++){
-    //     for(int l=0; l<sg.m_vsm[s].m_vss.size(); l++){
-    //         AdaptiveModel& ad = sg.m_vsm[s].m_vss[l].m_vam[0];
-    //         // SearchResultLM sr {ad.getVocSTC()*gc.Ns/gc.VocSTC, ad.getIscSTC()/gc.IscSTC,
-    //         //                    ad.getVmpSTC()*gc.Ns/gc.VmpSTC, ad.getImpSTC()/gc.ImpSTC,
-    //         //                    ad.get_g(), ad.get_t(),
-    //         //                    0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
-    // 	    // double minAbsDist;
-    // 	    // int minIndex = gc.shLM.nearestSearchResult(sr, minAbsDist);
-    // 	    // printf("s=%d, l=%d, minIndex=%d, minAbsDist=%g\n", s, l, minIndex, minAbsDist);////////////////////////t
-    //         // if(minAbsDist != 0.0) gc.shLM.m_vsr.push_back(sr);
-    //     }
-    // }
-    // gc.shLM.saveFile();
-    // exit(0);///////////////////t
-    
+    double V {0.55*20*3*14};
+    double I {sg.getI(V)};
+    printf("sg.getI(%g)=%g\n", V, I);
+
     // PCSData pd(gc);
     // // pd.readFileSim("Dat/GTIVTimeSim_201905_Iph_2.dat");
     // pd.readFileSim("Dat/GTIVTimeSim3Days.dat");  // Rs

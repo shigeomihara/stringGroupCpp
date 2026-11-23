@@ -55,6 +55,8 @@ template<typename T> double Bisection<T>::search(double x1, double x2){
     }else if(f2==0.0){
 	return x2;
     }else{
+	printf("Bisection::search(), f1=%g, f2=%g\n", f1, f2);/////t
+	exit(0);/////////////////////t
 	return std::numeric_limits<double>::quiet_NaN();
     }
 }

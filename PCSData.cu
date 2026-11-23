@@ -423,6 +423,61 @@ void PCSData::makeSimPCSData05(SimPCSData &sd){
     printf("file 'Dat/GTIVTimeSim.dat' saved.\n");////////////////////////
 }
 
+/******************************* Jul. 16, 2026-- ******************************/
+void PCSData::makeSimPCSData05RsValue(SimPCSData &sd){
+    std::fstream fs {"Dat/GTIVTimeSim.dat", std::ios_base::out};
+    fs << std::scientific << std::setprecision(20);
+
+    StringGroup sg(m_gc, 1000.0, 25.0);
+    AdaptiveModel* p_am = nullptr;
+
+    deployFaultCells(sg, 0.7, 1000.0, 25.0);
+    p_am = &(sg.m_vsm[0].m_vss[0].m_vam[0]);
+
+    double finalValue {1.0};
+    double initialValue {1.0e-10};
+    // double rate {std::exp(std::log(finalRate)/G.size())};
+    double rate {std::exp(std::log(finalValue/initialValue)/(60*7*3))}; // ‚R“ú‚ÅŒJ‚è•Ô‚·
+    // double rate {std::exp(std::log(finalRate)/(60*7*1))}; // 1“ú‚ÅŒJ‚è•Ô‚·
+    // printf("rate=%g, pow(rate, N)=%g\n", rate, std::pow(rate, G.size()));
+
+    stringstream ss {};
+    ss << std::scientific << std::setprecision(10);
+
+    ss << "Time, Gmeas, Tmeas, Imeas, Vmeas, ImpSim, VmpSim, Rs, RsSim\n";
+    fs << ss.str();
+    std::cout << ss.str();
+
+    double RsSim {initialValue};
+    for(int n=0; n<G.size(); n++){
+	// printf("%s\n", Time[n].c_str());///////////////////////////
+	sg.setGT(G[n], T[n]);
+
+	double Rs {p_am->getRs()};
+	p_am->set5params(RsSim, p_am->getEta(), p_am->getRh(), p_am->getI0(),
+			     p_am->getIph());
+	sg.refreshMaxMin();
+	
+	double VmpSim, ImpSim;
+	sg.getPmax(VmpSim, ImpSim);
+	exit(0);//////////////////
+
+	ss.str("");  // clear ss
+	ss << Time[n] << ", " << G[n] << ", " << T[n] << ", " << I[n] << ", " << V[n]
+	   << ", " << ImpSim << ", " << VmpSim << ", " << Rs << ", " << RsSim
+	   << std::endl;
+	fs << ss.str();
+	std::cout << ss.str();
+
+	RsSim *= rate;
+	if (RsSim > finalValue){
+	    RsSim = initialValue;
+        }
+    }
+    fs.close();
+    printf("file 'Dat/GTIVTimeSim.dat' saved.\n");////////////////////////
+}
+
 /***************** Jul. 22, 2026-- ************************/
 void PCSData::deployFaultCells(StringGroup &sg, double rate, const double G, const double T){
     double x {pow(rate, 1.0/3.0)};
