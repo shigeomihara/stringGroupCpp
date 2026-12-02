@@ -50,6 +50,8 @@ void StringGroup::distSTCParams(){
 	    // exit(0);////////////////////////t
         }
     }
+    
+    refreshMaxMin();
 }
 
 /** Calculate stringGroup current I (A) for voltage V (V)    ************************
@@ -170,11 +172,17 @@ void StringGroup::setGT(double G, double T){
 
 /****** Refresh maxmin parameters after set5params of adaptiveModel ***********/
 void StringGroup::refreshMaxMin(){
-    m_smInit.refreshMaxMin();
+    if(m_vsmNumSum < m_gc.S){
+	m_smInit.refreshMaxMin();
+	m_Vmin = m_smInit.getVmin();
+	m_Vmax = m_smInit.getVmax();
+    }else{
+	m_Vmin = -100.0;   // Vmin = max Vmin_i !!
+	m_Vmin = -100.0;
+    }
+    
     for(int i=0; i<m_vsm.size(); i++) m_vsm[i].refreshMaxMin();
 
-    m_Vmin = m_smInit.getVmin();
-    m_Vmax = m_smInit.getVmax();
     for(int i=0; i<m_vsm.size(); i++){
 	double Vmax {m_vsm[i].getVmax()};
 	if(Vmax > m_Vmax) m_Vmax = Vmax;

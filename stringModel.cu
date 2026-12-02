@@ -282,23 +282,24 @@ void StringModel::addSS(Substring &ss, int l){
     m_vssNum.push_back(l);
     m_vssNumSum += l;
 
-    double Isc_ss {ss.getI(0.0)};
-    // printf("StringModel::addSS(), Isc_ss=%g\n", Isc_ss);///////////////////////t
-    if(Isc_ss > m_IscSub) m_IscSub = Isc_ss;
+    // double Isc_ss {ss.getI(0.0)};
+    // // printf("StringModel::addSS(), Isc_ss=%g\n", Isc_ss);///////////////////////t
+    // if(Isc_ss > m_IscSub) m_IscSub = Isc_ss;
 
-    // printf("auau2\n");//////////////////
-    // m_Vmin = getV(2.0*m_IscSub);
-    // printf("auau3\n");//////////////////
-    // m_Vmax = getV(m_mIb099);
+    // // printf("auau2\n");//////////////////
+    // // m_Vmin = getV(2.0*m_IscSub);
+    // // printf("auau3\n");//////////////////
+    // // m_Vmax = getV(m_mIb099);
 
-    try{
-	m_Vmin = getV(2.0*m_IscSub);
-	m_Vmax = getV(m_mIb099);
-    }catch(std::exception e){
-	std::cout << e.what() << "-->StringModel::StringModel\n";
-	exit(0);//////////////t
-    }
-
+    // try{
+    // 	m_Vmin = getV(2.0*m_IscSub);
+    // 	m_Vmax = getV(m_mIb099);
+    // }catch(std::exception e){
+    // 	std::cout << e.what() << "-->StringModel::StringModel\n";
+    // 	exit(0);//////////////t
+    // }
+    
+    // refreshMaxMin(); //don't do. Only do from StringGroup  
 }
 
 /******************************************************************************/
@@ -310,32 +311,34 @@ void StringModel::setGT(double G, double T){
 
     m_Ib0 = m_ssInit.getIb0();
     m_etabVt = m_ssInit.getEtabVt();
-
-    m_IscSub = m_ssInit.getI(0.0);
     m_mIb099 = -0.99999*m_Ib0;
-    m_IscSub2 = 2.0*m_IscSub;
 
-    for(int i=0; i<m_vss.size(); i++){
-	double Isc_ss {m_vss[i].getI(0.0)};
-	if(Isc_ss > m_IscSub) m_IscSub = Isc_ss;
-    }
+    // m_IscSub = m_ssInit.getI(0.0);
+    // m_IscSub2 = 2.0*m_IscSub;
+
+    // for(int i=0; i<m_vss.size(); i++){
+    // 	double Isc_ss {m_vss[i].getI(0.0)};
+    // 	if(Isc_ss > m_IscSub) m_IscSub = Isc_ss;
+    // }
     
-    m_Vmin = getV(2.0*m_IscSub);
-    m_Vmax = getV(m_mIb099);
+    // m_Vmin = getV(2.0*m_IscSub);
+    // m_Vmax = getV(m_mIb099);
 }
 
 /******* Suppose refreshment after set5params of adaptiveModel ************/
 void StringModel::refreshMaxMin(){
-    m_ssInit.refreshMaxMin();
+    if(m_vssNumSum < m_gc.L){
+	m_ssInit.refreshMaxMin();
+	m_IscSub = m_ssInit.getI(0.0);
+    }else m_IscSub = -1000.0;
+
     for(int i=0; i<m_vss.size(); i++) m_vss[i].refreshMaxMin();
-    
-    m_IscSub = m_ssInit.getI(0.0);
-    m_IscSub2 = 2.0*m_IscSub;
 
     for(int i=0; i<m_vss.size(); i++){
 	double Isc_ss {m_vss[i].getI(0.0)};
 	if(Isc_ss > m_IscSub) m_IscSub = Isc_ss;
     }
+    m_IscSub2 = 2.0*m_IscSub;
     
     m_Vmin = getV(2.0*m_IscSub);
     m_Vmax = getV(m_mIb099);

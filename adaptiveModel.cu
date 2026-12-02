@@ -1391,8 +1391,10 @@ void AdaptiveModel::setGT(double G, double T){
     setVars();
     calcA0B0();
     calc();    // added Mar.4, 2026
-    m_Imax = getI(m_Vmin);
-    m_Vmax = getV(m_Imin);
+    
+    // m_Imax = getI(m_Vmin);
+    // m_Vmax = getV(m_Imin);
+    refreshImaxVmax();
 }
 
 /****** Suppose refreshment after set5params *******/

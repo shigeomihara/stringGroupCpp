@@ -184,19 +184,21 @@ void Substring::setGT(double G, double T){
     m_Ib0 = m_gc.IscSTC*(1.0+m_gc.alphaSc*(m_T-25.0))/( exp(0.6/(m_etabVt))-1.0 );
     m_lnIb0 = log(m_Ib0);
 
-    m_ImaxMax = m_amInit.getImax();
-    m_ImaxMin = m_amInit.getImax();
-    m_VmaxInit = m_amInit.getVmax();
-    m_VmaxSum = m_VmaxInit*m_gc.Ns_sub;
-    for(int i=0; i<m_vam.size(); i++){
-	double Imax {m_vam[i].getImax()};
-	if(Imax > m_ImaxMax) m_ImaxMax = Imax;
-	if(Imax < m_ImaxMin) m_ImaxMin = Imax;
+    // m_ImaxMax = m_amInit.getImax();
+    // m_ImaxMin = m_amInit.getImax();
+    // m_VmaxInit = m_amInit.getVmax();
+    // m_VmaxSum = m_VmaxInit*m_gc.Ns_sub;
+    // for(int i=0; i<m_vam.size(); i++){
+    // 	double Imax {m_vam[i].getImax()};
+    // 	if(Imax > m_ImaxMax) m_ImaxMax = Imax;
+    // 	if(Imax < m_ImaxMin) m_ImaxMin = Imax;
 	
-	double Vmax {m_vam[i].getVmax()};
-	m_VmaxSum -= m_VmaxInit*m_vamNum[i];
-	m_VmaxSum += Vmax*m_vamNum[i];
-    }
+    // 	double Vmax {m_vam[i].getVmax()};
+    // 	m_VmaxSum -= m_VmaxInit*m_vamNum[i];
+    // 	m_VmaxSum += Vmax*m_vamNum[i];
+    // }
+    
+    // refreshMaxMin();   // don't do
     
     // m_nVmin = m_gc.Ns_sub*m_amInit.getVmin();
     m_VbMin = -m_etabVt*std::log(m_IbMax/m_Ib0+1.0);
@@ -207,19 +209,25 @@ void Substring::setGT(double G, double T){
 void Substring::refreshMaxMin(){
     m_amInit.refreshImaxVmax();
     for(int i=0; i<m_vam.size(); i++) m_vam[i].refreshImaxVmax();
+
+    if(m_vamNumSum < m_gc.Ns_sub){
+	m_ImaxMax = m_amInit.getImax();
+	m_ImaxMin = m_amInit.getImax();
+    }else{
+	m_ImaxMax = -1000.0;
+	m_ImaxMin = 1000.0;
+    }
     
-    m_ImaxMax = m_amInit.getImax();
-    m_ImaxMin = m_amInit.getImax();
-    m_VmaxInit = m_amInit.getVmax();
-    m_VmaxSum = m_VmaxInit*m_gc.Ns_sub;
+    // m_VmaxInit = m_amInit.getVmax();
+    m_VmaxSum = 0.0;
+    if(m_vamNumSum < m_gc.Ns_sub)
+	m_VmaxSum += (m_gc.Ns_sub-m_vamNumSum)*m_amInit.getVmax();
     for(int i=0; i<m_vam.size(); i++){
 	double Imax {m_vam[i].getImax()};
 	if(Imax > m_ImaxMax) m_ImaxMax = Imax;
 	if(Imax < m_ImaxMin) m_ImaxMin = Imax;
 	
-	double Vmax {m_vam[i].getVmax()};
-	m_VmaxSum -= m_VmaxInit*m_vamNum[i];
-	m_VmaxSum += Vmax*m_vamNum[i];
+	m_VmaxSum += m_vam[i].getVmax()*m_vamNum[i];
     }
 }
 
@@ -246,16 +254,18 @@ void Substring::getVIafter(int k){
 void Substring::addAM(AdaptiveModel &am, int amNum){
     m_vam.push_back(am);
     m_vamNum.push_back(amNum);
-    // printf("ImaxMax=%g, ImaxMin=%g, VmaxSum=%g\n", m_ImaxMax, m_ImaxMin, m_VmaxSum);/////////t
-    double Imax {am.getImax()};
-    if(Imax > m_ImaxMax) m_ImaxMax = Imax;
-    if(Imax < m_ImaxMin) m_ImaxMin = Imax;
-    double Vmax {am.getVmax()};
-    // printf("Vmax=%g\n", Vmax);/////////////////////////t
-    m_VmaxSum -= m_VmaxInit*amNum;
-    m_VmaxSum += Vmax*amNum;
     m_vamNumSum += amNum;
-    // printf("ImaxMax=%g, ImaxMin=%g, VmaxSum=%g\n", m_ImaxMax, m_ImaxMin, m_VmaxSum);/////////t
+    
+    // // printf("ImaxMax=%g, ImaxMin=%g, VmaxSum=%g\n", m_ImaxMax, m_ImaxMin, m_VmaxSum);/////////t
+    // double Imax {am.getImax()};
+    // if(Imax > m_ImaxMax) m_ImaxMax = Imax;
+    // if(Imax < m_ImaxMin) m_ImaxMin = Imax;
+    // double Vmax {am.getVmax()};
+    // // printf("Vmax=%g\n", Vmax);/////////////////////////t
+    // m_VmaxSum -= m_VmaxInit*amNum;
+    // m_VmaxSum += Vmax*amNum;
+    
+    // refreshMaxMin();  // don't do. Only do from StringGroup.
 }
 
 /********************************************************************************/
@@ -266,15 +276,16 @@ void Substring::addAM(double X[4], int amNum){
 		      m_gc.alphaSc, m_gc.betaOc, m_gc.gammaMp, m_G, m_T, 1, m_gc};
     m_vam.push_back(am);
     m_vamNum.push_back(amNum);
-    // printf("ImaxMax=%g, ImaxMin=%g, VmaxSum=%g\n", m_ImaxMax, m_ImaxMin, m_VmaxSum);/////////
-    double Imax {am.getImax()};
-    if(Imax > m_ImaxMax) m_ImaxMax = Imax;
-    if(Imax < m_ImaxMin) m_ImaxMin = Imax;
-    double Vmax {am.getVmax()};
-    m_VmaxSum -= m_VmaxInit*amNum;
-    m_VmaxSum += Vmax*amNum;
     m_vamNumSum += amNum;
-    // printf("ImaxMax=%g, ImaxMin=%g, VmaxSum=%g\n", m_ImaxMax, m_ImaxMin, m_VmaxSum);/////////
+    // // printf("ImaxMax=%g, ImaxMin=%g, VmaxSum=%g\n", m_ImaxMax, m_ImaxMin, m_VmaxSum);/////////
+    // double Imax {am.getImax()};
+    // if(Imax > m_ImaxMax) m_ImaxMax = Imax;
+    // if(Imax < m_ImaxMin) m_ImaxMin = Imax;
+    // double Vmax {am.getVmax()};
+    // m_VmaxSum -= m_VmaxInit*amNum;
+    // m_VmaxSum += Vmax*amNum;
+    
+    // refreshMaxMin();   // don't do. Only do from StringGroup.
 }
 
 /** AdaptiveModel m_amInitのSTCパラメータをセットする   ********************************

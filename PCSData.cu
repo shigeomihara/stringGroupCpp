@@ -460,7 +460,6 @@ void PCSData::makeSimPCSData05RsValue(SimPCSData &sd){
 	
 	double VmpSim, ImpSim;
 	sg.getPmax(VmpSim, ImpSim);
-	exit(0);//////////////////
 
 	ss.str("");  // clear ss
 	ss << Time[n] << ", " << G[n] << ", " << T[n] << ", " << I[n] << ", " << V[n]
