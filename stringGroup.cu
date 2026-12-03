@@ -222,18 +222,18 @@ double StringGroup::getPmax(double &Vmp, double &Imp){
     return Pmax;
 }
 
-/********************** 2026.10.28-- ****************************/
-void StringGroup::paramEstim2(double GG[], double TT[], double II[], double VV[], std::string Time[]){
-    // printf("StringGroup.paramEstim2()\n");/////////////////////
-    double I[GlobalConstants::K];
-    for(int k=0; k < m_gc.K; k++){
-        // setGT(GG[k], TT[k]);
-        // I[k] = getI(VV[k]);
-	I[k] = getI_LM(VV[k]);
-        // printf("II[%d]=%g, I[%d]=%g\n", k, II[k], k, I[k]);////////////
-    }
+// /********************** 2026.10.28-- ****************************/
+// void StringGroup::paramEstim2(double GG[], double TT[], double II[], double VV[], std::string Time[]){
+//     // printf("StringGroup.paramEstim2()\n");/////////////////////
+//     double I[GlobalConstants::K];
+//     for(int k=0; k < m_gc.K; k++){
+//         // setGT(GG[k], TT[k]);
+//         // I[k] = getI(VV[k]);
+// 	I[k] = getI_LM(VV[k]);
+//         // printf("II[%d]=%g, I[%d]=%g\n", k, II[k], k, I[k]);////////////
+//     }
 
-}
+// }
 
 /** 測定データG, T, I, V に最もフィットするパラメータを探索して、それに設定する   ***
  *  出力： m_aG[], m_aT[], m_aIsg[], m_aVsg[]     **********************************/

@@ -1369,8 +1369,8 @@ void AdaptiveModel::set5params(double Rss, double etaa, double Rhh, double I00, 
     m_Rh = Rhh;
     m_I0 = I00;
     m_Iph = Iphh;
-    m_Imax = getI(m_Vmin);  // 2026.11.23
-    m_Vmax = getV(m_Imin);
+    // m_Imax = getI(m_Vmin);  // 2026.11.23
+    // m_Vmax = getV(m_Imin);
 }
 
 /********************     **********************************************************/

@@ -15,13 +15,15 @@ set grid
 set xdata time
 
 set timefmt "%Y/%m/%d/%H:%M"
+set xrange ["2019/5/8/9:0":"2019/5/10/16:0"]
 #set xrange ["2019/5/1":"2019/9/30"]
 #set xrange ["2019/5/7/9:0":"2019/5/7/16:0"]
 #set yrange [kagen:zyougen]
 
 #set timefmt "%Y/%m/%d/%H:%M"
 #set format x "%m/%d"
-set format x "%H:%M"
+set format x "%m/%d/%H:%M"
+#set format x "%H:%M"
 set xtics rotate by -90 font "Arial,11"
 set ytics font "Arial,11"
 #set y2tics font "Arial,11"
@@ -33,6 +35,6 @@ set datafile separator comma
 #set datafile separator ", "
 
 #plot "GTIVTimeSim.dat" using 5:1 with linespoints pt 7 lc "red" ps 0.5 notitle
-plot "../Dat/GTIVTimeSim.dat" using 5:($3) with linespoints pt 7 lc "blue" ps 0.5 axes x1y1 title "{/Arial:Italic=20 Vmeas}" at 0.8, 0.9,\
- "../Dat/GTIVTimeSim.dat" using 5:($6) with linespoints pt 7 lc "red" ps 0.5 axes x1y2 title "{/Arial:Italic=20 Vsim}" at 0.8, 0.83
+plot "../Dat/GTIVTimeSim.dat" using 1:($4) with linespoints pt 7 lc "blue" ps 0.5 axes x1y1 title "{/Arial:Italic=20 Imeas}" at 0.8, 0.9,\
+ "../Dat/GTIVTimeSim.dat" using 1:($6) with linespoints pt 7 lc "red" ps 0.5 axes x1y2 title "{/Arial:Italic=20 ImpSim}" at 0.8, 0.83
 #plot "PstcTime0.dat" using 1:2 with linespoints pt 7 lc "blue" ps 0.5 notitle

@@ -444,7 +444,7 @@ void PCSData::makeSimPCSData05RsValue(SimPCSData &sd){
     stringstream ss {};
     ss << std::scientific << std::setprecision(10);
 
-    ss << "Time, Gmeas, Tmeas, Imeas, Vmeas, ImpSim, VmpSim, Rs, RsSim\n";
+    ss << "Time, Gmeas, Tmeas, Imeas, Vmeas, Imp, Vmp, ImpSim, VmpSim, Rs, RsSim\n";
     fs << ss.str();
     std::cout << ss.str();
 
@@ -453,6 +453,11 @@ void PCSData::makeSimPCSData05RsValue(SimPCSData &sd){
 	// printf("%s\n", Time[n].c_str());///////////////////////////
 	sg.setGT(G[n], T[n]);
 
+	sg.refreshMaxMin();
+	
+	double Vmp, Imp;
+	sg.getPmax(Vmp, Imp);
+        
 	double Rs {p_am->getRs()};
 	p_am->set5params(RsSim, p_am->getEta(), p_am->getRh(), p_am->getI0(),
 			     p_am->getIph());
@@ -463,7 +468,8 @@ void PCSData::makeSimPCSData05RsValue(SimPCSData &sd){
 
 	ss.str("");  // clear ss
 	ss << Time[n] << ", " << G[n] << ", " << T[n] << ", " << I[n] << ", " << V[n]
-	   << ", " << ImpSim << ", " << VmpSim << ", " << Rs << ", " << RsSim
+	   << ", " << Imp<< ", " << Vmp<< ", " << ImpSim << ", " << VmpSim << ", "
+           << Rs << ", " << RsSim
 	   << std::endl;
 	fs << ss.str();
 	std::cout << ss.str();
