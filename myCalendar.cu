@@ -17,7 +17,7 @@ void MyCalendar::set(std::string timeStr){
     // }
 
     tm_year = stoi(splitStr[0])-1900;
-    tm_mon = stoi(splitStr[1])-1;  // 1æœˆãŒ0
+    tm_mon = stoi(splitStr[1])-1;  // 1Œ‚ª0
     tm_mday = stoi(splitStr[2]);
     std::vector<std::string> splitStrTime = PCSData::splitString(splitStr[3], ':');
     tm_hour = stoi(splitStrTime[0]);
@@ -32,7 +32,7 @@ void MyCalendar::set(std::string timeStr){
 
 void MyCalendar::set(int y, int m, int d, int h, int min){
     tm_year = y-1900;
-    tm_mon = m-1;  // 1æœˆãŒ0
+    tm_mon = m-1;  // 1Œ‚ª0
     tm_mday = d;
     tm_hour = h;
     tm_min = min;

@@ -233,7 +233,7 @@ double StringModel::getI(double V){
 	Bisection<StringModel> bis {this};
 	m_Vfunc = V;
 	// return bis.search(-0.99*m_Ib0, 2.0*m_IscSub);
-	printf("m_mIb099=%g, m_IscSub2=%g, getV(m_mIb099)=%g, getV(m_IscSub2)=%g, m_Vfunc=%g\n", m_mIb099, m_IscSub2, getV(m_mIb099), getV(m_IscSub2), m_Vfunc);/////////////////t
+	// printf("m_mIb099=%g, m_IscSub2=%g, getV(m_mIb099)=%g, getV(m_IscSub2)=%g, m_Vfunc=%g\n", m_mIb099, m_IscSub2, getV(m_mIb099), getV(m_IscSub2), m_Vfunc);/////////////////
 	return bis.search(m_mIb099, m_IscSub2);
     }
 }

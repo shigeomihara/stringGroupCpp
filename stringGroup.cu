@@ -39,7 +39,7 @@ void StringGroup::distSTCParams(){
         // printf("m_vsm[%d] num=%d m_vsmNumSum=%d\n", s, m_vsmNum[s], m_vsmNumSum);//////////////////////
         
         for(int l=0; l < m_gc.L; l++){
-            printf("s=%d, l=%d\n", s, l);///////////////////////t
+            // printf("s=%d, l=%d\n", s, l);///////////////////////t
             Substring ss(m_gc, m_G, m_T);
             AdaptiveModel am(m_gc, m_G, m_T, false, false); // STCparamsChanged=false, doCalc=false
             am.changeSTCParams(gen(), gen(), gen(), gen());
@@ -64,12 +64,12 @@ double StringGroup::getI(double V){
 	double I;
 	if(m_vsmNumSum < m_gc.S){
 	    I = (m_gc.S-m_vsmNumSum) * m_smInit.getI(V);
-	    printf("V=%g, m_smInit.getI(V)=%g\n", V, m_smInit.getI(V));//////t
+	    // printf("V=%g, m_smInit.getI(V)=%g\n", V, m_smInit.getI(V));//////
 	}else I = 0.0;
 	
 	for(int i=0; i<m_vsm.size(); i++){
 	    I += m_vsm[i].getI(V)*m_vsmNum[i];
-	    printf("i=%d, V=%g, m_vsm[i].getI(V)=%g\n", i, V, m_vsm[i].getI(V));/////t
+	    // printf("i=%d, V=%g, m_vsm[i].getI(V)=%g\n", i, V, m_vsm[i].getI(V));/////
 	}
 	return I;
     }
@@ -77,7 +77,7 @@ double StringGroup::getI(double V){
 
 /*********************** 2026.11.5-- ******************************/
 double StringGroup::getI_LM(double V){
-    printf("getI_LM V=%g\n", V);//////////////////////t
+    // printf("getI_LM V=%g\n", V);//////////////////////t
     for(int s=0; s<m_vsm.size(); s++){
 	for(int l=0; l<m_vsm[s].m_vss.size(); l++){
 	    printf("substring (%d, %d)\n", s, l);///////////////////////t
@@ -106,7 +106,7 @@ void StringGroup::getI(double Ik[GlobalConstants::K]){
 /** Calculate stringGroup voltage V (V) for current I (A)    ************************
  *  “ü—ÍF m_Imax, m_Vmin        ***************************************************/
 double StringGroup::getV(double I){
-    printf("StringGroup::getV(), m_Vmin=%g, m_Vmax=%g, getI(m_Vmin)=%g, getI(m_Vmax)=%g\n", m_Vmin, m_Vmax, getI(m_Vmin), getI(m_Vmax));///////////////////////t
+    // printf("StringGroup::getV(), m_Vmin=%g, m_Vmax=%g, getI(m_Vmin)=%g, getI(m_Vmax)=%g\n", m_Vmin, m_Vmax, getI(m_Vmin), getI(m_Vmax));///////////////////////
     if(m_Imax < I) return m_Vmin;
     else if(-m_Ib0sg <= I && I < m_Imin) return std::numeric_limits<double>::infinity();
     else if(I < -m_Ib0sg) return  std::numeric_limits<double>::quiet_NaN();
@@ -128,20 +128,20 @@ void StringGroup::addSM(StringModel &sm, int s){
     m_vsmNum.push_back(s);
     m_vsmNumSum += s;
 
-    // printf("Vmin=%g, Vmax=%g, Imin=%g, Imax=%g\n",
-    // 	   m_Vmin, m_Vmax, m_Imin, m_Imax);////////////////
-    double Vmax {sm.getVmax()};
-    if(Vmax > m_Vmax){
-	m_Vmax = Vmax;
-	m_Imin = getI(m_Vmax);
-    }
-    double Vmin {sm.getVmin()};
-    if(Vmin > m_Vmin){  // Vmin = max Vmin_i !!
-	m_Vmin = Vmin;
-	m_Imax = getI(m_Vmin);
-    }
-    // printf("Vmin=%g, Vmax=%g, Imin=%g, Imax=%g\n",
-    // 	   m_Vmin, m_Vmax, m_Imin, m_Imax);////////////////
+    // // printf("Vmin=%g, Vmax=%g, Imin=%g, Imax=%g\n",
+    // // 	   m_Vmin, m_Vmax, m_Imin, m_Imax);////////////////
+    // double Vmax {sm.getVmax()};
+    // if(Vmax > m_Vmax){
+    //     m_Vmax = Vmax;
+    //     m_Imin = getI(m_Vmax);
+    // }
+    // double Vmin {sm.getVmin()};
+    // if(Vmin > m_Vmin){  // Vmin = max Vmin_i !!
+    //     m_Vmin = Vmin;
+    //     m_Imax = getI(m_Vmin);
+    // }
+    // // printf("Vmin=%g, Vmax=%g, Imin=%g, Imax=%g\n",
+    // // 	   m_Vmin, m_Vmax, m_Imin, m_Imax);////////////////
 }
 
 /******************************************************************/
@@ -156,17 +156,17 @@ void StringGroup::setGT(double G, double T){
     m_Ib0 = m_smInit.getIb0();
     m_Ib0sg = m_gc.S*m_Ib0;
 
-    m_Vmin = m_smInit.getVmin();
-    m_Vmax = m_smInit.getVmax();
-    for(int i=0; i<m_vsm.size(); i++){
-	double Vmax {m_vsm[i].getVmax()};
-	if(Vmax > m_Vmax) m_Vmax = Vmax;
-	double Vmin {m_vsm[i].getVmin()};
-	if(Vmin > m_Vmin) m_Vmin = Vmin;  // Vmin = max Vmin_i !!
-    }	
+    // m_Vmin = m_smInit.getVmin();
+    // m_Vmax = m_smInit.getVmax();
+    // for(int i=0; i<m_vsm.size(); i++){
+    //     double Vmax {m_vsm[i].getVmax()};
+    //     if(Vmax > m_Vmax) m_Vmax = Vmax;
+    //     double Vmin {m_vsm[i].getVmin()};
+    //     if(Vmin > m_Vmin) m_Vmin = Vmin;  // Vmin = max Vmin_i !!
+    // }	
     
-    m_Imin = getI(m_Vmax);
-    m_Imax = getI(m_Vmin);
+    // m_Imin = getI(m_Vmax);
+    // m_Imax = getI(m_Vmin);
 
 }
 
@@ -201,7 +201,7 @@ double StringGroup::operator()(const double V){
 /***************************************************************/
 double StringGroup::getPmax(double &Vmp, double &Imp){
     double Voc {getV(0.0)};
-    printf("Voc=%g, m_Ib0sg=%g\n", Voc, m_Ib0sg);//////////////////////////////t
+    // printf("Voc=%g, m_Ib0sg=%g\n", Voc, m_Ib0sg);//////////////////////////////
 
     // Golden golden;
     // golden.ax = 0.0;
@@ -224,13 +224,13 @@ double StringGroup::getPmax(double &Vmp, double &Imp){
 
 /********************** 2026.10.28-- ****************************/
 void StringGroup::paramEstim2(double GG[], double TT[], double II[], double VV[], std::string Time[]){
-    printf("StringGroup.paramEstim2()\n");/////////////////////t
+    // printf("StringGroup.paramEstim2()\n");/////////////////////
     double I[GlobalConstants::K];
     for(int k=0; k < m_gc.K; k++){
         // setGT(GG[k], TT[k]);
         // I[k] = getI(VV[k]);
 	I[k] = getI_LM(VV[k]);
-        printf("II[%d]=%g, I[%d]=%g\n", k, II[k], k, I[k]);////////////t
+        // printf("II[%d]=%g, I[%d]=%g\n", k, II[k], k, I[k]);////////////
     }
 
 }
@@ -270,9 +270,9 @@ void StringGroup::paramEstim(double GG[], double TT[], double II[], double VV[],
     }
     m_bunbo = bunbo;
     double E = sqrt(bunsi/bunbo);
-    printf("Initial E=%g\n", E);//////////////////t
+    // printf("Initial E=%g\n", E);//////////////////
     
-    // m_smInit.print(-1);//////////////////////t
+    // m_smInit.print(-1);//////////////////////
 
     double EminPre = E;
     double EminPreString = E;
@@ -339,8 +339,8 @@ void StringGroup::paramEstim(double GG[], double TT[], double II[], double VV[],
 	for(int k=0; k<m_gc.K; k++){
 	    m_vsm[s].getIjunbi(k);
 	    IkStr[k] = m_vsm[s].getI(VV[k]);
-	    std::cout << "s=" << s << " k=" << k << " IkStr=" << IkStr[k]
-		      << " Ik=" << Ik[k] << " Imeas,k=" << m_aIsg[k] << std::endl;///////t 
+	    // std::cout << "s=" << s << " k=" << k << " IkStr=" << IkStr[k]
+	    //           << " Ik=" << Ik[k] << " Imeas,k=" << m_aIsg[k] << std::endl;/////// 
 	}
 
 	m_vsm[s].set_aIk(IkStr);

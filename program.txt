@@ -147,14 +147,15 @@ int main(void){
     auto start = std::chrono::system_clock::now();
     std::cout << std::setprecision(20); //////////////////t
 
-    // PCSData pd(gc);
-    // SimPCSData spd;
-    // // pd.readFile("Dat/GTIVTime201905.dat");
-    // pd.readFile("Dat/GTIVTime201905G03.dat");
+    PCSData pd(gc);
+    SimPCSData spd;
+    // pd.readFile("Dat/GTIVTime201905.dat");
+    pd.readFile("Dat/GTIVTime201905G03.dat");
     // pd.makeSimPCSData05(spd);
-    // // pd.makeSimPCSData05Iph(spd);
+    // pd.makeSimPCSData05Iph(spd);
+    pd.makeSimPCSData05RsValue(spd);
 
-    stringGroupParamEstim2(gc);
+    // stringGroupParamEstim2(gc);
     
     // AdaptiveModel am(gc, 1000.0, 25.0, true);
     // am.calc();
@@ -242,25 +243,11 @@ void stringGroupParamEstim2(GlobalConstants gc){
     printf("stringGroupParamEstim2\n");/////////////////////t
     StringGroup sg {gc, 1000.0, 25.0};
     sg.distSTCParams();
-    exit(0);///////////////////////////t
 
-    // test searchHistoryLM////////////////t
-    for(int s=0; s<sg.m_vsm.size(); s++){
-        for(int l=0; l<sg.m_vsm[s].m_vss.size(); l++){
-            AdaptiveModel& ad = sg.m_vsm[s].m_vss[l].m_vam[0];
-            // SearchResultLM sr {ad.getVocSTC()*gc.Ns/gc.VocSTC, ad.getIscSTC()/gc.IscSTC,
-            //                    ad.getVmpSTC()*gc.Ns/gc.VmpSTC, ad.getImpSTC()/gc.ImpSTC,
-            //                    ad.get_g(), ad.get_t(),
-            //                    0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
-	    // double minAbsDist;
-	    // int minIndex = gc.shLM.nearestSearchResult(sr, minAbsDist);
-	    // printf("s=%d, l=%d, minIndex=%d, minAbsDist=%g\n", s, l, minIndex, minAbsDist);////////////////////////t
-            // if(minAbsDist != 0.0) gc.shLM.m_vsr.push_back(sr);
-        }
-    }
-    // gc.shLM.saveFile();
-    // exit(0);///////////////////t
-    
+    double V {0.55*20*3*14};
+    double I {sg.getI(V)};
+    printf("sg.getI(%g)=%g\n", V, I);
+
     // PCSData pd(gc);
     // // pd.readFileSim("Dat/GTIVTimeSim_201905_Iph_2.dat");
     // pd.readFileSim("Dat/GTIVTimeSim3Days.dat");  // Rs
@@ -354,6 +341,7 @@ private:
     void makeSimPCSDataPmax(SimPCSData &sd);
     void makeSimPCSData05(SimPCSData &sd);
     void makeSimPCSData05Iph(SimPCSData &sd);
+    void makeSimPCSData05RsValue(SimPCSData &sd);
     void addFault(StringGroup &sg, const double G, const double T);
     void deployFaultCells(StringGroup &sg, double rate, const double G, const double T);
     void getRandomTimes(MyCalendar myCal[]);
@@ -782,6 +770,60 @@ void PCSData::makeSimPCSData05(SimPCSData &sd){
         }
             
 	// if(n==10) break; //////////////////////////////////
+    }
+    fs.close();
+    printf("file 'Dat/GTIVTimeSim.dat' saved.\n");////////////////////////
+}
+
+/******************************* Jul. 16, 2026-- ******************************/
+void PCSData::makeSimPCSData05RsValue(SimPCSData &sd){
+    std::fstream fs {"Dat/GTIVTimeSim.dat", std::ios_base::out};
+    fs << std::scientific << std::setprecision(20);
+
+    StringGroup sg(m_gc, 1000.0, 25.0);
+    AdaptiveModel* p_am = nullptr;
+
+    deployFaultCells(sg, 0.7, 1000.0, 25.0);
+    p_am = &(sg.m_vsm[0].m_vss[0].m_vam[0]);
+
+    double finalValue {1.0};
+    double initialValue {1.0e-10};
+    // double rate {std::exp(std::log(finalRate)/G.size())};
+    double rate {std::exp(std::log(finalValue/initialValue)/(60*7*3))}; // ３日で繰り返す
+    // double rate {std::exp(std::log(finalRate)/(60*7*1))}; // 1日で繰り返す
+    // printf("rate=%g, pow(rate, N)=%g\n", rate, std::pow(rate, G.size()));
+
+    stringstream ss {};
+    ss << std::scientific << std::setprecision(10);
+
+    ss << "Time, Gmeas, Tmeas, Imeas, Vmeas, ImpSim, VmpSim, Rs, RsSim\n";
+    fs << ss.str();
+    std::cout << ss.str();
+
+    double RsSim {initialValue};
+    for(int n=0; n<G.size(); n++){
+	// printf("%s\n", Time[n].c_str());///////////////////////////
+	sg.setGT(G[n], T[n]);
+
+	double Rs {p_am->getRs()};
+	p_am->set5params(RsSim, p_am->getEta(), p_am->getRh(), p_am->getI0(),
+			     p_am->getIph());
+	sg.refreshMaxMin();
+	
+	double VmpSim, ImpSim;
+	sg.getPmax(VmpSim, ImpSim);
+
+	ss.str("");  // clear ss
+	ss << Time[n] << ", " << G[n] << ", " << T[n] << ", " << I[n] << ", " << V[n]
+	   << ", " << ImpSim << ", " << VmpSim << ", " << Rs << ", " << RsSim
+	   << std::endl;
+	fs << ss.str();
+	std::cout << ss.str();
+
+	RsSim *= rate;
+	if (RsSim > finalValue){
+	    RsSim = initialValue;
+        }
     }
     fs.close();
     printf("file 'Dat/GTIVTimeSim.dat' saved.\n");////////////////////////
@@ -1291,7 +1333,11 @@ private:
     double m_Vmax;
 
     void getJ(const double Rs, const double eta, double J[2], double &E);
-
+    
+    double calcNoGPU();
+    double calcLM();
+    double meshSearch();
+    
 public:
     // Constructors G (W/m^2), T (degC)
     AdaptiveModel(double IscSTC, double VocSTC, double ImpSTC, double VmpSTC, double alphaSc,
@@ -1304,8 +1350,6 @@ public:
     double calc();
     // double calcRh(double Rs, double eta);//////////////////////t
 
-    double calcNoGPU();
-    double calcLM();
     double calcE(double Rs, double eta);
 
     double get_g() const{ return m_g; }
@@ -1451,8 +1495,9 @@ void AdaptiveModel::changeSTCParams(double r0, double r1, double r2, double r3){
     setVars();
     calcA0B0();
     calc();
-    // m_Imax = getI(m_Vmin);
-    // m_Vmax = getV(m_Imin);
+    m_Imax = getI(m_Vmin);
+    m_Vmax = getV(m_Imin);
+    // printf("AdaptiveModel::changeSTCParams() done\n");////////////////////////t
 }
 
 /** クラスの変数たちを設定する。コンストラクタから呼び出される。  *******************
@@ -1625,7 +1670,7 @@ double AdaptiveModel::calcLM(){
             if(RsTmp >= 0.0 && etaTmp > 0.0
                && calcRh(RsTmp, etaTmp) >= 0.0 ////////////2026.10.23
                && calcE(RsTmp, etaTmp) < E
-               ){
+	      ){
                 lambda *= 0.1;
                 break;
             }else{
@@ -1663,323 +1708,316 @@ double AdaptiveModel::calcLM(){
  *  関数呼び出し：Search, calcI0, calcIph
  *  戻り値：Emin (==INFINITYのときは、Rs, etaなどが設定されていないので注意）   *****/
 double AdaptiveModel::calc(){
-    if(m_STCParamsChanged){ //aaa
-        // printf("m_STCParamsChanged=%d,  m_Rs=%g\n", m_STCParamsChanged, m_Rs);///////////////////t
-        SearchResult sr {m_Isc, m_Voc, m_Imp, m_Vmp, m_Tkel, m_absA0, m_absB0,
-                         0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
-        double minDist;
-        int minIndex = m_gc.sh.nearestSearchResult(sr, minDist);
-        printf("minIndex=%d, minDist/5=%g\n", minIndex, minDist/5.0);///////////////////t
-        m_Rs = m_gc.sh.m_vsr[minIndex].Rs;
-        m_eta = m_gc.sh.m_vsr[minIndex].eta;
-        if(minDist < 0.003*5.0 && calcRh(m_Rs, m_eta) >= 0.0){
-            return calcLM();
-        }
-    }
+    double Emin;
+    // if(m_STCParamsChanged){
+    // printf("m_STCParamsChanged=%d,  m_Rs=%g\n", m_STCParamsChanged, m_Rs);///////////////////t
+    SearchResult sr {m_Isc, m_Voc, m_Imp, m_Vmp, m_Tkel, m_absA0, m_absB0};
+    // 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
+    double minDist;
+    int minIndex = m_gc.sh.nearestSearchResult(sr, minDist);
+    // printf("AdaptiveModel::calc(), minIndex=%d, minDist/5=%g\n", minIndex, minDist/5.0);///////////////////t
+    m_Rs = m_gc.sh.m_vsr[minIndex].Rs;
+    m_eta = m_gc.sh.m_vsr[minIndex].eta;
     
-    SearchResult sr0 {m_Isc, m_Voc, m_Imp, m_Vmp, m_Tkel, m_absA0, m_absB0,
-		      m_Rs, m_eta, m_Rh, m_I0, m_Iph, 0.0};
-    int iSr {m_gc.sh.haveSearchResult(sr0)};
-    if(iSr >= 0){
-	m_Rs = m_gc.sh.m_vsr[iSr].Rs;
-	m_eta = m_gc.sh.m_vsr[iSr].eta;
-	m_Rh = m_gc.sh.m_vsr[iSr].Rh;
-	m_I0 = m_gc.sh.m_vsr[iSr].I0;
-	m_Iph = m_gc.sh.m_vsr[iSr].Iph;
-        double Emin {m_gc.sh.m_vsr[iSr].Emin};  // added 2026.11.12
-	printf("calc: haveSearchResult, iSr=%d, Emin=%g\n",
-	       iSr, m_gc.sh.m_vsr[iSr].Emin);//////////////////////////t
-        // SearchResultLM srLM {m_VocSTC*m_gc.Ns/m_gc.VocSTC, m_IscSTC/m_gc.IscSTC,
-        //                      m_VmpSTC*m_gc.Ns/m_gc.VmpSTC, m_ImpSTC/m_gc.ImpSTC,
-        //                      m_g, m_t, m_Rs, m_eta, m_Iph, m_I0, m_Rh, Emin};
-        // m_gc.shLM.addSearchResult(srLM);
-        // exit(0);///////////////////
+    if(minDist==0.0){
+	m_Rh = m_gc.sh.m_vsr[minIndex].Rh;
+	m_I0 = m_gc.sh.m_vsr[minIndex].I0;
+	m_Iph = m_gc.sh.m_vsr[minIndex].Iph;
+	Emin = m_gc.sh.m_vsr[minIndex].Emin;
+	// printf("calc: haveSearchResult, minIndex=%d, Emin=%g\n",
+	//	       minIndex, Emin);//////////////////////////t
 	return Emin;
-    }else{
-	printf("calc: haveSearchResult, no\n");////////////////t
+    }else if(minDist < 0.003*5.0 && calcRh(m_Rs, m_eta) >= 0.0){
+	Emin = calcLM();
+    }else{ // mesh search
+	if(!m_gc.haveGPU) Emin = calcNoGPU();  // GPUを使わないとき
+	else Emin = meshSearch();
     }
     
-    double Emin {std::numeric_limits<double>::infinity()};
-    
-    if(!m_gc.haveGPU) Emin = calcNoGPU();  // GPUを使わないとき
+    SearchResult sr1 {m_Isc, m_Voc, m_Imp, m_Vmp, m_Tkel, m_absA0, m_absB0,
+		      m_Rs, m_eta, m_Rh, m_I0, m_Iph, Emin};
+    //    if(m_gc.sh.haveSearchResult(sr) < 0){
+    // printf("AdaptiveModel::calc(), new search Result, m_vsr.size()=%zd\n", m_gc.sh.m_vsr.size());////////////////
+    m_gc.sh.m_vsr.push_back(sr1);  // save a search result in the history
+    // }
 
+    printf("AdaptiveModel::calc(), Emin=%g, Rs=%g, eta=%g, Rh=%g, I0=%g, Iph=%g, m_vsr.size()=%zd\n", Emin, m_Rs, m_eta, m_Rh, m_I0, m_Iph, m_gc.sh.m_vsr.size());/////////////////////t
+
+    return Emin;
+}
+
+/*******************************************************************/
+double AdaptiveModel::meshSearch(){
+    double Emin {0.0};
+    
 #if !defined(UBUNTU)
-    else{
-	cudaError_t err = cudaSuccess;
-	size_t sizeAll {m_numThreads*sizeof(double)};  // スレッドの総数に対応するdoubleメモリサイズ
-	size_t sizeRs {m_numThreadsRs*sizeof(double)};
-	size_t sizeEta {m_numThreadsEta*sizeof(double)};
+    cudaError_t err = cudaSuccess;
+    size_t sizeAll {m_numThreads*sizeof(double)};  // スレッドの総数に対応するdoubleメモリサイズ
+    size_t sizeRs {m_numThreadsRs*sizeof(double)};
+    size_t sizeEta {m_numThreadsEta*sizeof(double)};
 
-	// 各スレッドのRs探索範囲の下限である配列Rs0nthの準備
-	double *Rs0nth = (double *)malloc(sizeRs);
-	if(Rs0nth==NULL){
-	    fprintf(stderr, "Failed to allocate host vector Rs0nth\n");
-	    exit(EXIT_FAILURE);
-	}
+    // 各スレッドのRs探索範囲の下限である配列Rs0nthの準備
+    double *Rs0nth = (double *)malloc(sizeRs);
+    if(Rs0nth==NULL){
+	fprintf(stderr, "Failed to allocate host vector Rs0nth\n");
+	exit(EXIT_FAILURE);
+    }
   
-	// 各スレッドのEta探索範囲の下限である配列eta0nthの準備
-	double *eta0nth = (double *)malloc(sizeEta);
-	if(eta0nth==NULL){
-	    fprintf(stderr, "Failed to allocate host vector eta0nth\n");
-	    exit(EXIT_FAILURE);
-	}
+    // 各スレッドのEta探索範囲の下限である配列eta0nthの準備
+    double *eta0nth = (double *)malloc(sizeEta);
+    if(eta0nth==NULL){
+	fprintf(stderr, "Failed to allocate host vector eta0nth\n");
+	exit(EXIT_FAILURE);
+    }
   
-	// 各スレッドが探索するRsの範囲の下限
-	double *d_Rs0nth = NULL;
-	err = cudaMalloc((void **)&d_Rs0nth, sizeRs);
-	if (err != cudaSuccess){
-	    fprintf(stderr, "Failed to allocate device vector Rs0nth (error code %s)!\n", cudaGetErrorString(err));
-	    exit(EXIT_FAILURE);
-	}
+    // 各スレッドが探索するRsの範囲の下限
+    double *d_Rs0nth = NULL;
+    err = cudaMalloc((void **)&d_Rs0nth, sizeRs);
+    if (err != cudaSuccess){
+	fprintf(stderr, "Failed to allocate device vector Rs0nth (error code %s)!\n", cudaGetErrorString(err));
+	exit(EXIT_FAILURE);
+    }
 
-	// 各スレッドが探索するEtaの範囲の下限
-	double *d_eta0nth = NULL;
-	err = cudaMalloc((void **)&d_eta0nth, sizeEta);
-	if (err != cudaSuccess){
-	    fprintf(stderr, "Failed to allocate device vector Eta0nth (error code %s)!\n", cudaGetErrorString(err));
-	    exit(EXIT_FAILURE);
-	}
+    // 各スレッドが探索するEtaの範囲の下限
+    double *d_eta0nth = NULL;
+    err = cudaMalloc((void **)&d_eta0nth, sizeEta);
+    if (err != cudaSuccess){
+	fprintf(stderr, "Failed to allocate device vector Eta0nth (error code %s)!\n", cudaGetErrorString(err));
+	exit(EXIT_FAILURE);
+    }
 
-	// 各スレッドが探索した最小のEに対するRsの値
-	double *d_RsMin = NULL;
-	err = cudaMalloc((void **)&d_RsMin, sizeAll);
-	if (err != cudaSuccess){
-	    fprintf(stderr, "Failed to allocate device vector RsMin (error code %s)!\n", cudaGetErrorString(err));
-	    exit(EXIT_FAILURE);
-	}
+    // 各スレッドが探索した最小のEに対するRsの値
+    double *d_RsMin = NULL;
+    err = cudaMalloc((void **)&d_RsMin, sizeAll);
+    if (err != cudaSuccess){
+	fprintf(stderr, "Failed to allocate device vector RsMin (error code %s)!\n", cudaGetErrorString(err));
+	exit(EXIT_FAILURE);
+    }
   
-	// 各スレッドが探索した最小のEに対するRhの値、 Rh<0のことがあるので
-	double *d_RhMin = NULL;
-	err = cudaMalloc((void **)&d_RhMin, sizeAll);
-	if (err != cudaSuccess){
-	    fprintf(stderr, "Failed to allocate device vector RhMin (error code %s)!\n", cudaGetErrorString(err));
-	    exit(EXIT_FAILURE);
-	}
+    // 各スレッドが探索した最小のEに対するRhの値、 Rh<0のことがあるので
+    double *d_RhMin = NULL;
+    err = cudaMalloc((void **)&d_RhMin, sizeAll);
+    if (err != cudaSuccess){
+	fprintf(stderr, "Failed to allocate device vector RhMin (error code %s)!\n", cudaGetErrorString(err));
+	exit(EXIT_FAILURE);
+    }
   
-	// 各スレッドが探索した最小のEに対するetaの値
-	double *d_etaMin = NULL;
-	err = cudaMalloc((void **)&d_etaMin, sizeAll);
-	if (err != cudaSuccess){
-	    fprintf(stderr, "Failed to allocate device vector etaMin (error code %s)!\n", cudaGetErrorString(err));
-	    exit(EXIT_FAILURE);
-	}
+    // 各スレッドが探索した最小のEに対するetaの値
+    double *d_etaMin = NULL;
+    err = cudaMalloc((void **)&d_etaMin, sizeAll);
+    if (err != cudaSuccess){
+	fprintf(stderr, "Failed to allocate device vector etaMin (error code %s)!\n", cudaGetErrorString(err));
+	exit(EXIT_FAILURE);
+    }
   
-	// 各スレッドが探索した最小のEの値
-	double *d_Emin = NULL;
-	err = cudaMalloc((void **)&d_Emin, sizeAll);
-	if (err != cudaSuccess){
-	    fprintf(stderr, "Failed to allocate device vector Emin (error code %s)!\n", cudaGetErrorString(err));
-	    exit(EXIT_FAILURE);
-	}
+    // 各スレッドが探索した最小のEの値
+    double *d_Emin = NULL;
+    err = cudaMalloc((void **)&d_Emin, sizeAll);
+    if (err != cudaSuccess){
+	fprintf(stderr, "Failed to allocate device vector Emin (error code %s)!\n", cudaGetErrorString(err));
+	exit(EXIT_FAILURE);
+    }
 
-	double *RsMinTh = (double *)malloc(sizeAll);  // コピー先の配列
-	if(RsMinTh==NULL){
-	    fprintf(stderr, "Failed to allocate host vector RsMinTh\n");
-	    exit(EXIT_FAILURE);
-	}
+    double *RsMinTh = (double *)malloc(sizeAll);  // コピー先の配列
+    if(RsMinTh==NULL){
+	fprintf(stderr, "Failed to allocate host vector RsMinTh\n");
+	exit(EXIT_FAILURE);
+    }
 	
-	double *RhMinTh = (double *)malloc(sizeAll);  // コピー先の配列////////////////////t
-	if(RhMinTh==NULL){
-	    fprintf(stderr, "Failed to allocate host vector RhMinTh\n");
-	    exit(EXIT_FAILURE);
-	}
+    double *RhMinTh = (double *)malloc(sizeAll);  // コピー先の配列////////////////////t
+    if(RhMinTh==NULL){
+	fprintf(stderr, "Failed to allocate host vector RhMinTh\n");
+	exit(EXIT_FAILURE);
+    }
   
-	double *etaMinTh = (double *)malloc(sizeAll);  // コピー先の配列
-	if(etaMinTh==NULL){
-	    fprintf(stderr, "Failed to allocate host vector etaMinTh\n");
-	    exit(EXIT_FAILURE);
-	}
+    double *etaMinTh = (double *)malloc(sizeAll);  // コピー先の配列
+    if(etaMinTh==NULL){
+	fprintf(stderr, "Failed to allocate host vector etaMinTh\n");
+	exit(EXIT_FAILURE);
+    }
 	
-	double *EminTh = (double *)malloc(sizeAll);  // コピー先の配列
-	if(EminTh==NULL){
-	    fprintf(stderr, "Failed to allocate host vector EminTh\n");
-	    exit(EXIT_FAILURE);
-	}
+    double *EminTh = (double *)malloc(sizeAll);  // コピー先の配列
+    if(EminTh==NULL){
+	fprintf(stderr, "Failed to allocate host vector EminTh\n");
+	exit(EXIT_FAILURE);
+    }
   
-	for(int count=0; count<3; count++){  // 探索範囲変更のループ
+    for(int count=0; count<3; count++){  // 探索範囲変更のループ
     
-	    double kRs = std::exp( std::log(m_Rs1/m_Rs0) /(m_NRs-1) );
-	    double dEta = (m_eta1-m_eta0)/(m_NEta-1);
+	double kRs = std::exp( std::log(m_Rs1/m_Rs0) /(m_NRs-1) );
+	double dEta = (m_eta1-m_eta0)/(m_NEta-1);
 
-	    Rs0nth[0] = m_Rs0;
-	    double knRs = std::exp( std::log(m_Rs1/m_Rs0)*m_nRs/(m_NRs-1) );
+	Rs0nth[0] = m_Rs0;
+	double knRs = std::exp( std::log(m_Rs1/m_Rs0)*m_nRs/(m_NRs-1) );
 
-	    for(int n=1; n<m_numThreadsRs; n++){
-		Rs0nth[n] = Rs0nth[n-1]*knRs;
-	    }
+	for(int n=1; n<m_numThreadsRs; n++){
+	    Rs0nth[n] = Rs0nth[n-1]*knRs;
+	}
 	
-	    eta0nth[0] = m_eta0;
-	    double dnEta = dEta*m_nEta;
+	eta0nth[0] = m_eta0;
+	double dnEta = dEta*m_nEta;
 
-	    for(int n=1; n<m_numThreadsEta; n++){
-		eta0nth[n] = eta0nth[n-1]+dnEta;
-	    }
+	for(int n=1; n<m_numThreadsEta; n++){
+	    eta0nth[n] = eta0nth[n-1]+dnEta;
+	}
 
-	    // Rs探索範囲の下限である配列Rs0nthのGPUへのコピー
-	    err = cudaMemcpy(d_Rs0nth, Rs0nth, sizeRs, cudaMemcpyHostToDevice);
-	    if (err != cudaSuccess){
-		fprintf(stderr, "Failed to copy vector Rs0nth from host to device (error code %s)!\n", cudaGetErrorString(err));
-		exit(EXIT_FAILURE);
-	    }
+	// Rs探索範囲の下限である配列Rs0nthのGPUへのコピー
+	err = cudaMemcpy(d_Rs0nth, Rs0nth, sizeRs, cudaMemcpyHostToDevice);
+	if (err != cudaSuccess){
+	    fprintf(stderr, "Failed to copy vector Rs0nth from host to device (error code %s)!\n", cudaGetErrorString(err));
+	    exit(EXIT_FAILURE);
+	}
 
-	    // Eta探索範囲の下限である配列Eta0nthのGPUへのコピー
-	    err = cudaMemcpy(d_eta0nth, eta0nth, sizeEta, cudaMemcpyHostToDevice);
-	    if (err != cudaSuccess){
-		fprintf(stderr, "Failed to copy vector eta0nth from host to device (error code %s)!\n", cudaGetErrorString(err));
-		exit(EXIT_FAILURE);
-	    }
+	// Eta探索範囲の下限である配列Eta0nthのGPUへのコピー
+	err = cudaMemcpy(d_eta0nth, eta0nth, sizeEta, cudaMemcpyHostToDevice);
+	if (err != cudaSuccess){
+	    fprintf(stderr, "Failed to copy vector eta0nth from host to device (error code %s)!\n", cudaGetErrorString(err));
+	    exit(EXIT_FAILURE);
+	}
 
-	    // GPUカーネルの実行
-	    Search<<<m_numBlocks, m_threadsPerBlock>>>(d_Rs0nth, d_eta0nth,
-						       d_RsMin, d_RhMin, d_etaMin, d_Emin,
-						       m_Isc, m_Voc, m_Imp, m_Vmp,
-						       m_alphaSc, m_betaOc, m_gammaMp,
-						       m_NsVt, m_W01, m_W02, m_etad, 1.0/m_Tkel,
-						       kRs, dEta, m_nRs, m_nEta, m_absA0, m_absB0);
-	    err = cudaGetLastError();
+	// GPUカーネルの実行
+	Search<<<m_numBlocks, m_threadsPerBlock>>>
+	    (d_Rs0nth, d_eta0nth,
+	     d_RsMin, d_RhMin, d_etaMin, d_Emin,
+	     m_Isc, m_Voc, m_Imp, m_Vmp,
+	     m_alphaSc, m_betaOc, m_gammaMp,
+	     m_NsVt, m_W01, m_W02, m_etad, 1.0/m_Tkel,
+	     kRs, dEta, m_nRs, m_nEta, m_absA0, m_absB0);
+	err = cudaGetLastError();
 
-	    if (err != cudaSuccess){
-		fprintf(stderr, "Failed to launch CUDA kernel (error code %s)!\n", cudaGetErrorString(err));
-		exit(EXIT_FAILURE);
-	    }else{
-		// fprintf(stderr, "# Succeeded to launch CUDA kernel (success code: %s)!\n", cudaGetErrorString(err));/////////////////t
-	    }    
+	if (err != cudaSuccess){
+	    fprintf(stderr, "Failed to launch CUDA kernel (error code %s)!\n", cudaGetErrorString(err));
+	    exit(EXIT_FAILURE);
+	}else{
+	    // fprintf(stderr, "# Succeeded to launch CUDA kernel (success code: %s)!\n", cudaGetErrorString(err));/////////////////t
+	}    
 
-	    // 探索されたRsの値のホストへのコピー
-	    err = cudaMemcpy(RsMinTh, d_RsMin, sizeAll, cudaMemcpyDeviceToHost);
-	    if (err != cudaSuccess){
-		fprintf(stderr, "Failed to copy vector RsMin from device to host (error code %s)!\n", cudaGetErrorString(err));
-		exit(EXIT_FAILURE);
-	    }
+	// 探索されたRsの値のホストへのコピー
+	err = cudaMemcpy(RsMinTh, d_RsMin, sizeAll, cudaMemcpyDeviceToHost);
+	if (err != cudaSuccess){
+	    fprintf(stderr, "Failed to copy vector RsMin from device to host (error code %s)!\n", cudaGetErrorString(err));
+	    exit(EXIT_FAILURE);
+	}
   
-	    // 探索されたRhの値のホストへのコピー  ///////////////////t
-	    err = cudaMemcpy(RhMinTh, d_RhMin, sizeAll, cudaMemcpyDeviceToHost);
-	    if (err != cudaSuccess){
-		fprintf(stderr, "Failed to copy vector RhMin from device to host (error code %s)!\n", cudaGetErrorString(err));
-		exit(EXIT_FAILURE);
-	    }
+	// 探索されたRhの値のホストへのコピー  ///////////////////t
+	err = cudaMemcpy(RhMinTh, d_RhMin, sizeAll, cudaMemcpyDeviceToHost);
+	if (err != cudaSuccess){
+	    fprintf(stderr, "Failed to copy vector RhMin from device to host (error code %s)!\n", cudaGetErrorString(err));
+	    exit(EXIT_FAILURE);
+	}
   
-	    // 探索されたetaの値のホストへのコピー
-	    err = cudaMemcpy(etaMinTh, d_etaMin, sizeAll, cudaMemcpyDeviceToHost);
-	    if (err != cudaSuccess){
-		fprintf(stderr, "Failed to copy vector etaMin from device to host (error code %s)!\n", cudaGetErrorString(err));
-		exit(EXIT_FAILURE);
-	    }
+	// 探索されたetaの値のホストへのコピー
+	err = cudaMemcpy(etaMinTh, d_etaMin, sizeAll, cudaMemcpyDeviceToHost);
+	if (err != cudaSuccess){
+	    fprintf(stderr, "Failed to copy vector etaMin from device to host (error code %s)!\n", cudaGetErrorString(err));
+	    exit(EXIT_FAILURE);
+	}
   
-	    // 探索されたEminの値のホストへのコピー
-	    err = cudaMemcpy(EminTh, d_Emin, sizeAll, cudaMemcpyDeviceToHost);
-	    if (err != cudaSuccess){
-		fprintf(stderr, "Failed to copy vector Emin from device to host (error code %s)!\n", cudaGetErrorString(err));
-		exit(EXIT_FAILURE);
-	    }
+	// 探索されたEminの値のホストへのコピー
+	err = cudaMemcpy(EminTh, d_Emin, sizeAll, cudaMemcpyDeviceToHost);
+	if (err != cudaSuccess){
+	    fprintf(stderr, "Failed to copy vector Emin from device to host (error code %s)!\n", cudaGetErrorString(err));
+	    exit(EXIT_FAILURE);
+	}
 
-	    // 最小値（最適値）の決定
-	    Emin = std::numeric_limits<double>::infinity();
-	    for(int nth=0; nth<m_numThreads; nth++){
-		if(EminTh[nth] < Emin){
-		    // this->m_Rs = RsMinTh[nth];
-		    // this->m_eta = etaMinTh[nth];
-		    // this->m_Rh = RhMinTh[nth];//////////////////////t
-		    m_Rs = RsMinTh[nth];
-		    m_eta = etaMinTh[nth];
-		    m_Rh = RhMinTh[nth];//////////////////////t
-		    Emin = EminTh[nth];
-		}
+	// 最小値（最適値）の決定
+	Emin = std::numeric_limits<double>::infinity();
+	for(int nth=0; nth<m_numThreads; nth++){
+	    if(EminTh[nth] < Emin){
+		// this->m_Rs = RsMinTh[nth];
+		// this->m_eta = etaMinTh[nth];
+		// this->m_Rh = RhMinTh[nth];//////////////////////t
+		m_Rs = RsMinTh[nth];
+		m_eta = etaMinTh[nth];
+		m_Rh = RhMinTh[nth];//////////////////////t
+		Emin = EminTh[nth];
 	    }
+	}
 
-	    // // 2024.3.20
-	    // // ひとつもRh>=0のような条件を満たすRs, etaがなかったら、探索を終わる
-	    // if(Emin == INFINITY){
-	    //     // std::cout << "AdaptiveModel::calc()$$ no suitable Rs and eta, Emin==INFINITY\n";///////////////////t
-	    //     break;
-	    // }
+	// // 2024.3.20
+	// // ひとつもRh>=0のような条件を満たすRs, etaがなかったら、探索を終わる
+	// if(Emin == INFINITY){
+	//     // std::cout << "AdaptiveModel::calc()$$ no suitable Rs and eta, Emin==INFINITY\n";///////////////////t
+	//     break;
+	// }
 	
-	    // 最適値が範囲の端から2番目以内だったら、探索範囲を取り直して再探索。
-	    if(this->m_Rs <= m_Rs0*pow(kRs, 1.5)){
-		double a = 1.05*m_Rs0/m_Rs1;
-		m_Rs0 *= a;
-		m_Rs1 *= a;
-		// printf("New smaller  Rs0=%g, Rs1=%g\n", Rs0, Rs1);////////////////t
-	    }else if(m_Rs1/pow(kRs, 1.5) <= this->m_Rs){
-		double b = 0.95*m_Rs1/m_Rs0;
-		m_Rs0 *= b;
-		m_Rs1 *= b;
-		// printf("New larger Rs0=%g, Rs1=%g\n", Rs0, Rs1);////////////////t
-		// }else if(eta <= eta0+1.5*d){
-		//   double eee =eta0;
-		//   eta0 *= 0.1;
-		//   eta1 = eee +d;
-		//   printf("New smaller  eta0=%g, eta1=%g\n", eta0, eta1);
-	    }else if(m_eta1-1.5*dEta <= this->m_eta){
-		double eee = m_eta0;
-		m_eta0 = m_eta1-dEta;
-		m_eta1 = 2.0*m_eta1 -eee -dEta;
-		// printf("New larger  eta0=%g, eta1=%g\n", eta0, eta1);///////////////t
-	    }else{  // 端っこでなかったら、終わる
-		break;
-	    }
+	// 最適値が範囲の端から2番目以内だったら、探索範囲を取り直して再探索。
+	if(this->m_Rs <= m_Rs0*pow(kRs, 1.5)){
+	    double a = 1.05*m_Rs0/m_Rs1;
+	    m_Rs0 *= a;
+	    m_Rs1 *= a;
+	    // printf("New smaller  Rs0=%g, Rs1=%g\n", Rs0, Rs1);////////////////t
+	}else if(m_Rs1/pow(kRs, 1.5) <= this->m_Rs){
+	    double b = 0.95*m_Rs1/m_Rs0;
+	    m_Rs0 *= b;
+	    m_Rs1 *= b;
+	    // printf("New larger Rs0=%g, Rs1=%g\n", Rs0, Rs1);////////////////t
+	    // }else if(eta <= eta0+1.5*d){
+	    //   double eee =eta0;
+	    //   eta0 *= 0.1;
+	    //   eta1 = eee +d;
+	    //   printf("New smaller  eta0=%g, eta1=%g\n", eta0, eta1);
+	}else if(m_eta1-1.5*dEta <= this->m_eta){
+	    double eee = m_eta0;
+	    m_eta0 = m_eta1-dEta;
+	    m_eta1 = 2.0*m_eta1 -eee -dEta;
+	    // printf("New larger  eta0=%g, eta1=%g\n", eta0, eta1);///////////////t
+	}else{  // 端っこでなかったら、終わる
+	    break;
 	}
+    }
   
-	// パラメータRh, I0, Iphの値設定
-	// Rh = calcRh(this->Rs, this->eta);///////////////////t GPUで計算したRhを使うことにする。非常に微妙で、わずかの数値誤差で大きく変わることがある ex. G=770.4000244, T=57.41066742
-	// m_I0 = calcI0(this->m_Rs, this->m_eta, m_Rh);
-	// m_Iph = calcIph(this->m_Rs, this->m_eta, m_Rh);
-	m_I0 = calcI0(m_Rs, m_eta, m_Rh);
-	m_Iph = calcIph(m_Rs, m_eta, m_Rh);
+    // パラメータRh, I0, Iphの値設定
+    // Rh = calcRh(this->Rs, this->eta);///////////////////t GPUで計算したRhを使うことにする。非常に微妙で、わずかの数値誤差で大きく変わることがある ex. G=770.4000244, T=57.41066742
+    // m_I0 = calcI0(this->m_Rs, this->m_eta, m_Rh);
+    // m_Iph = calcIph(this->m_Rs, this->m_eta, m_Rh);
+    m_I0 = calcI0(m_Rs, m_eta, m_Rh);
+    m_Iph = calcIph(m_Rs, m_eta, m_Rh);
 
-	// mallocで確保したメモリの解放
-	free(Rs0nth);
-	free(eta0nth);
-	free(RsMinTh);
-	free(RhMinTh);/////////////////t
-	free(etaMinTh);
-	free(EminTh);
+    // mallocで確保したメモリの解放
+    free(Rs0nth);
+    free(eta0nth);
+    free(RsMinTh);
+    free(RhMinTh);/////////////////t
+    free(etaMinTh);
+    free(EminTh);
 
-	err = cudaFree(d_Rs0nth);
-	if (err != cudaSuccess){
-	    fprintf(stderr, "Failed to free device vector Rs0nth (error code %s)!\n", cudaGetErrorString(err));
-	    exit(EXIT_FAILURE);
-	}
+    err = cudaFree(d_Rs0nth);
+    if (err != cudaSuccess){
+	fprintf(stderr, "Failed to free device vector Rs0nth (error code %s)!\n", cudaGetErrorString(err));
+	exit(EXIT_FAILURE);
+    }
   
-	err = cudaFree(d_eta0nth);
-	if (err != cudaSuccess){
-	    fprintf(stderr, "Failed to free device vector eta0nth (error code %s)!\n", cudaGetErrorString(err));
-	    exit(EXIT_FAILURE);
-	}
+    err = cudaFree(d_eta0nth);
+    if (err != cudaSuccess){
+	fprintf(stderr, "Failed to free device vector eta0nth (error code %s)!\n", cudaGetErrorString(err));
+	exit(EXIT_FAILURE);
+    }
   
-	err = cudaFree(d_RsMin);
-	if (err != cudaSuccess){
-	    fprintf(stderr, "Failed to free device vector RsMin (error code %s)!\n", cudaGetErrorString(err));
-	    exit(EXIT_FAILURE);
-	}
+    err = cudaFree(d_RsMin);
+    if (err != cudaSuccess){
+	fprintf(stderr, "Failed to free device vector RsMin (error code %s)!\n", cudaGetErrorString(err));
+	exit(EXIT_FAILURE);
+    }
   
-	err = cudaFree(d_RhMin);/////////////////////t
-	if (err != cudaSuccess){
-	    fprintf(stderr, "Failed to free device vector RhMin (error code %s)!\n", cudaGetErrorString(err));
-	    exit(EXIT_FAILURE);
-	}
+    err = cudaFree(d_RhMin);/////////////////////t
+    if (err != cudaSuccess){
+	fprintf(stderr, "Failed to free device vector RhMin (error code %s)!\n", cudaGetErrorString(err));
+	exit(EXIT_FAILURE);
+    }
   
-	err = cudaFree(d_etaMin);
-	if (err != cudaSuccess){
-	    fprintf(stderr, "Failed to free device vector etaMin (error code %s)!\n", cudaGetErrorString(err));
-	    exit(EXIT_FAILURE);
-	}
+    err = cudaFree(d_etaMin);
+    if (err != cudaSuccess){
+	fprintf(stderr, "Failed to free device vector etaMin (error code %s)!\n", cudaGetErrorString(err));
+	exit(EXIT_FAILURE);
+    }
   
-	err = cudaFree(d_Emin); 
-	if (err != cudaSuccess){
-	    fprintf(stderr, "Failed to free device vector Emin (error code %s)!\n", cudaGetErrorString(err));
-	    exit(EXIT_FAILURE);
-	}
+    err = cudaFree(d_Emin); 
+    if (err != cudaSuccess){
+	fprintf(stderr, "Failed to free device vector Emin (error code %s)!\n", cudaGetErrorString(err));
+	exit(EXIT_FAILURE);
     }
 #endif
-    
-    SearchResult sr {m_Isc, m_Voc, m_Imp, m_Vmp, m_Tkel, m_absA0, m_absB0,
-		     m_Rs, m_eta, m_Rh, m_I0, m_Iph, Emin};
-    if(m_gc.sh.haveSearchResult(sr) < 0){
-	// printf("new search Result, m_vsr.size()=%zd\n", m_gc.sh.m_vsr.size());////////////////
-	m_gc.sh.m_vsr.push_back(sr);  // save a search result in the history
-	printf("Emin=%g, Rs=%g, eta=%g, Rh=%g, I0=%g, Iph=%g, m_vsr.size()=%zd\n", Emin, m_Rs, m_eta, m_Rh, m_I0, m_Iph, m_gc.sh.m_vsr.size());/////////////////////t
-    }
 
     return Emin;
 }
@@ -2146,6 +2184,210 @@ __global__ void Search(double *d_Rs0nth, double *d_eta0nth,
     d_RhMin[idx] = RhMinVal;
 }
 #endif
+
+/** 現在のVoc, Isc, Vmp, Impに対するRs, eta, Rh, I0, Iphをメッシュサーチして設定する 
+ *  入力：Rs0, Rs1, NRs, eta0, eta1, NEta
+ *  出力：Rs0, Rs1, eta0, eta1, I0, Iph
+ *  関数呼び出し：SearchNoGPU, calcI0, calcIph  *************************************/
+double AdaptiveModel::calcNoGPU(){
+    // printf("calcNoGPU\n");///////////////t
+    double Emin;
+  
+    for(int count=0; count<3; count++){  // 探索範囲変更のループ
+    
+	double kRs = std::exp( std::log(m_Rs1/m_Rs0) /(m_NRs-1) );
+	double dEta = (m_eta1-m_eta0)/(m_NEta-1);
+
+	// GPUを使わないサーチの実行
+	Emin = SearchNoGPU(kRs, dEta);
+	
+	// 2024.3.20
+	// ひとつもRh>=0のような条件を満たすRs, etaがなかったら、探索を終わる
+	if(Emin == std::numeric_limits<double>::infinity()){
+	    std::cout << "AdaptiveModel::calcNoGPU()$$ no suitable Rs and eta, Emin==INFINITY\n";///////////////////t
+	    break;
+	}
+	
+	// printf("count=%d, Emin=%g, Rs=%g, eta=%g\n", count, Emin, m_Rs, m_eta);/////////////////////t
+
+	// 最適値が範囲の端から2番目以内だったら、探索範囲を取り直して再探索。
+	if(this->m_Rs <= m_Rs0*pow(kRs, 1.5)){
+	    double a = 1.05*m_Rs0/m_Rs1;
+	    m_Rs0 *= a;
+	    m_Rs1 *= a;
+	    // printf("New smaller  Rs0=%g, Rs1=%g\n", m_Rs0, m_Rs1);////////////////t
+	}else if(m_Rs1/pow(kRs, 1.5) <= this->m_Rs){
+	    double b = 0.95*m_Rs1/m_Rs0;
+	    m_Rs0 *= b;
+	    m_Rs1 *= b;
+	    // printf("New larger Rs0=%g, Rs1=%g\n", m_Rs0, m_Rs1);////////////////t
+	}else if(m_eta1-1.5*dEta <= this->m_eta){
+	    double eee = m_eta0;
+	    m_eta0 = m_eta1-dEta;
+	    m_eta1 = 2.0*m_eta1 -eee -dEta;
+	    // printf("New larger  eta0=%g, eta1=%g\n", m_eta0, m_eta1);///////////////t
+	}else{  // 端っこでなかったら、終わる
+	    break;
+	}
+    }
+  
+    // パラメータRh, I0, Iphの値設定
+    // Rh = calcRh(this->Rs, this->eta);
+    this->m_I0 = calcI0(this->m_Rs, this->m_eta, this->m_Rh);
+    this->m_Iph = calcIph(this->m_Rs, this->m_eta, this->m_Rh);
+
+    printf("AdaptiveModel::calcNoGPU(), Emin=%g, Rs=%g, eta=%g, Rh=%g, I0=%g, Iph=%g\n", Emin, m_Rs, m_eta, m_Rh, m_I0, m_Iph);/////////////////////t
+    
+    return Emin;
+}
+
+/** [Rs0, Rs1]x[eta0, eta1]の範囲内でEを最小にするRs, etaを探索、設定してEminを返す **
+ *  入力： Tkel, Voc, Vmp, Isc, Imp, Rs0, eta0, NRs, NEta, NsVt
+ *  出力： Rs, eta, Rh     **********************************************************/
+double AdaptiveModel::SearchNoGPU(double kRs, double dEta){
+    double TInv = 1.0/m_Tkel;
+    
+    double VocMiVmp = m_Voc-m_Vmp;
+    double IscMiImp = m_Isc-m_Imp;
+  
+    double Emin = std::numeric_limits<double>::infinity();
+
+    double xRs = m_Rs0;  // Global Memroy内の配列からRs探索範囲の下限を読み取る
+    for(int i=0; i<m_NRs; i++){ // Rsのループ
+	
+	double RsIsc = xRs*m_Isc;
+	double RsImp = xRs*m_Imp;
+	double VmpPluRsImp = m_Vmp +RsImp;
+	double RsImpMiVmp = RsImp-m_Vmp;
+    
+	double xeta = m_eta0;  // Global Memroy内の配列からRs探索範囲の下限を読み取る
+	for(int j=0; j<m_NEta; j++){ // etaのループ
+	    
+	    double etaNsVt = xeta*m_NsVt;
+	    double x =m_Voc/etaNsVt, y=RsIsc/etaNsVt, z=VmpPluRsImp/etaNsVt;
+
+	    if(x==y) continue;
+	    
+	    // Rhの計算
+	    double Rh;
+	    double ZpXY = NAN;  // Z/(X-Y)もついでにここで計算しておく
+	    double eyx, ezx, exy, ezy, exz, eyz;
+	    
+	    if(x>=y && x>=z){
+		eyx = std::exp(y-x);
+		ezx = std::exp(z-x);
+		Rh = ( ( m_Vmp +VocMiVmp*eyx -m_Voc*ezx )
+		       / ( IscMiImp +m_Imp*eyx -m_Isc*ezx ) ) - xRs;
+		ZpXY = ezx/(1.0-eyx);
+	    }else if(y >= z){
+		exy = std::exp(x-y);
+		ezy = std::exp(z-y);
+		Rh = ( ( m_Vmp*exy +VocMiVmp -m_Voc*ezy )
+		       / ( IscMiImp*exy +m_Imp -m_Isc*ezy ) ) - xRs;
+		ZpXY = ezy/(exy-1.0);
+	    }else{
+		exz = std::exp(x-z);
+		eyz = std::exp(y-z);
+		Rh = ( ( m_Vmp*exz +VocMiVmp*eyz -m_Voc )
+		       / ( IscMiImp*exz +m_Imp*eyz -m_Isc ) ) - xRs;
+	    }
+
+	    if(std::isnan(Rh) || Rh<=0.0) continue;
+
+	    // I0の計算
+	    // double I01 = (1.0 +xRs/Rh )*m_Isc -m_Voc/Rh;
+	    double I01 = ( (Rh+xRs)*m_Isc -m_Voc )/Rh;
+      
+	    double oneXY, XoneXY, XpXY;
+	    if(x>=y){
+		double eyx1 = std::exp(y-x);
+		double emx = std::exp(-x);
+		oneXY = emx/(1.0-eyx1);
+		XoneXY = (1.0-emx)/(1.0-eyx1);
+		XpXY = 1.0/(1.0-eyx1);
+	    }else{
+		double exy1 = std::exp(x-y);
+		double emy = std::exp(-y);
+		oneXY = emy/(exy1-1.0);
+		XoneXY = (exy1-emy)/(exy1-1.0);
+		XpXY = exy1/(exy1-1.0);
+	    }
+      
+	    double I0 = I01*oneXY;
+	    if(!std::isfinite(I0) || I0<0.0) continue;
+
+	    // Iphの計算
+	    double Iph = I01*XoneXY +m_Voc/Rh;
+      
+	    if(!std::isfinite(Iph) || Iph<0.0) continue;
+
+	    // absAの計算
+	    double P0 = RsImpMiVmp/etaNsVt*I01;
+	    double P1 = (RsImpMiVmp +Rh*m_Imp )/Rh;
+
+	    double absA, lnZpXY, XYpZ;
+	    if( !std::isnan(ZpXY) ){  // zが最大、ではなかったら
+		absA = std::abs(P0*ZpXY+P1);  // ZpXYは上のRhの計算のところで計算している、ｚが最大でない場合
+	    }else{  // ｚが最大の場合
+		if(x > y) lnZpXY = -std::log(exz-eyz);
+		else lnZpXY = -std::log(eyz-exz);
+
+		XYpZ = exz-eyz;
+
+		double Atilder = lnZpXY +std::log( std::abs(P0 +P1*XYpZ) +std::abs(XYpZ) );
+		absA = std::exp(Atilder)-1.0;
+	    }
+	    
+	    if(!std::isfinite(absA)) continue;
+      
+	    // I0dの計算
+	    double W0 = (m_W01 +m_W02/xeta)/xeta;
+	    double I0d = W0*I0;
+	    double etadPerEta = m_etad/xeta;
+
+	    // Rsdの計算
+	    double Rsd = (etadPerEta -m_alphaSc +TInv)*xRs +etaNsVt/m_Isc*(std::exp(-y)-1.0)*W0;
+
+	    // Rhdの計算
+	    double W1 = Rh*( m_Voc/etaNsVt*( etadPerEta -m_betaOc +TInv ) -W0 );
+	    double W2 = (Rsd +(xRs+Rh)*m_alphaSc)*m_Isc +Rh*I0d -m_betaOc*m_Voc;  // +Rh*I0d modified 2024.1.21
+
+	    double RhdPerRh = ( I01*XpXY*W1 +W2 )/(RsIsc-m_Voc);
+
+	    // Iphdの計算
+	    // double Iphd = Isc/Rh*Rsd -RsIsc/(Rh*Rh)*Rhd +(1.0+xRs/Rh)*alphaSc*Isc;
+	    double Iphd = (Rsd -xRs*RhdPerRh +(xRs+Rh)*m_alphaSc)*m_Isc/Rh;
+
+	    // absBの計算
+	    double xxx = -m_Imp*Rsd -m_gammaMp*m_Vmp;
+	    double W3 = I01*( ( xxx +VmpPluRsImp*(etadPerEta +TInv) )/etaNsVt -W0 );
+	    double W4 = ( xxx +VmpPluRsImp*RhdPerRh )/Rh +Iphd +I0d;
+
+	    double absB;
+	    if( !std::isnan(ZpXY) ){  // zが最大、ではなかったら
+		absB = std::abs(ZpXY*W3 +W4);   // ZpXYはｚが最大でないときは、Rhの計算のところで求めている
+	    }else{  // ｚが最大のとき、このときlnZpXY, XYpZはAtilderのところで計算している
+		double Btilder = lnZpXY +std::log( std::abs(W3+W4*XYpZ)+std::abs(XYpZ) );
+		absB = std::exp(Btilder)-1.0;
+	    }
+
+	    if(!std::isfinite(absB)) continue;
+	    
+	    // Eの計算
+	    double E = absA/m_absA0 +absB/m_absB0;
+	    if(E < Emin){
+		this->m_Rs = xRs;
+		this->m_eta = xeta;
+		this->m_Rh = Rh;
+		Emin = E;
+	    }
+	    xeta += dEta;
+	}
+	xRs *= kRs;
+    }
+    
+    return Emin;
+}
 
 /** Rhを計算して返す, Rh==+infもあり得ることに注意（上のSearch()でNaNと<0だけ除外している)
  *  入力：Voc, Isc, Vmp, Imp, NsVt     **********************************************/
@@ -2381,62 +2623,6 @@ void AdaptiveModel::getVIjunbi(int k){
     m_NsVt = m_aNsVt[k];
 }
 
-/** 現在のVoc, Isc, Vmp, Impに対するRs, eta, Rh, I0, Iphをメッシュサーチして設定する 
- *  入力：Rs0, Rs1, NRs, eta0, eta1, NEta
- *  出力：Rs0, Rs1, eta0, eta1, I0, Iph
- *  関数呼び出し：SearchNoGPU, calcI0, calcIph  *************************************/
-double AdaptiveModel::calcNoGPU(){
-    // printf("calcNoGPU\n");///////////////t
-    double Emin;
-  
-    for(int count=0; count<3; count++){  // 探索範囲変更のループ
-    
-	double kRs = std::exp( std::log(m_Rs1/m_Rs0) /(m_NRs-1) );
-	double dEta = (m_eta1-m_eta0)/(m_NEta-1);
-
-	// GPUを使わないサーチの実行
-	Emin = SearchNoGPU(kRs, dEta);
-	
-	// 2024.3.20
-	// ひとつもRh>=0のような条件を満たすRs, etaがなかったら、探索を終わる
-	if(Emin == std::numeric_limits<double>::infinity()){
-	    std::cout << "AdaptiveModel::calcNoGPU()$$ no suitable Rs and eta, Emin==INFINITY\n";///////////////////t
-	    break;
-	}
-	
-	// printf("count=%d, Emin=%g, Rs=%g, eta=%g\n", count, Emin, m_Rs, m_eta);/////////////////////t
-
-	// 最適値が範囲の端から2番目以内だったら、探索範囲を取り直して再探索。
-	if(this->m_Rs <= m_Rs0*pow(kRs, 1.5)){
-	    double a = 1.05*m_Rs0/m_Rs1;
-	    m_Rs0 *= a;
-	    m_Rs1 *= a;
-	    // printf("New smaller  Rs0=%g, Rs1=%g\n", m_Rs0, m_Rs1);////////////////t
-	}else if(m_Rs1/pow(kRs, 1.5) <= this->m_Rs){
-	    double b = 0.95*m_Rs1/m_Rs0;
-	    m_Rs0 *= b;
-	    m_Rs1 *= b;
-	    // printf("New larger Rs0=%g, Rs1=%g\n", m_Rs0, m_Rs1);////////////////t
-	}else if(m_eta1-1.5*dEta <= this->m_eta){
-	    double eee = m_eta0;
-	    m_eta0 = m_eta1-dEta;
-	    m_eta1 = 2.0*m_eta1 -eee -dEta;
-	    // printf("New larger  eta0=%g, eta1=%g\n", m_eta0, m_eta1);///////////////t
-	}else{  // 端っこでなかったら、終わる
-	    break;
-	}
-    }
-  
-    // パラメータRh, I0, Iphの値設定
-    // Rh = calcRh(this->Rs, this->eta);
-    this->m_I0 = calcI0(this->m_Rs, this->m_eta, this->m_Rh);
-    this->m_Iph = calcIph(this->m_Rs, this->m_eta, this->m_Rh);
-
-    printf("Emin=%g, Rs=%g, eta=%g, Rh=%g, I0=%g, Iph=%g\n", Emin, m_Rs, m_eta, m_Rh, m_I0, m_Iph);/////////////////////t
-    
-    return Emin;
-}
-
 /***************************** 2026.10.12-- *************************/
 double AdaptiveModel::calcE(double Rs, double eta){
     double TInv = 1.0/m_Tkel;
@@ -2587,154 +2773,6 @@ double AdaptiveModel::calcE(double Rs, double eta){
     return E;
 }
 
-/** [Rs0, Rs1]x[eta0, eta1]の範囲内でEを最小にするRs, etaを探索、設定してEminを返す **
- *  入力： Tkel, Voc, Vmp, Isc, Imp, Rs0, eta0, NRs, NEta, NsVt
- *  出力： Rs, eta, Rh     **********************************************************/
-double AdaptiveModel::SearchNoGPU(double kRs, double dEta){
-    double TInv = 1.0/m_Tkel;
-    
-    double VocMiVmp = m_Voc-m_Vmp;
-    double IscMiImp = m_Isc-m_Imp;
-  
-    double Emin = std::numeric_limits<double>::infinity();
-
-    double xRs = m_Rs0;  // Global Memroy内の配列からRs探索範囲の下限を読み取る
-    for(int i=0; i<m_NRs; i++){ // Rsのループ
-	
-	double RsIsc = xRs*m_Isc;
-	double RsImp = xRs*m_Imp;
-	double VmpPluRsImp = m_Vmp +RsImp;
-	double RsImpMiVmp = RsImp-m_Vmp;
-    
-	double xeta = m_eta0;  // Global Memroy内の配列からRs探索範囲の下限を読み取る
-	for(int j=0; j<m_NEta; j++){ // etaのループ
-	    
-	    double etaNsVt = xeta*m_NsVt;
-	    double x =m_Voc/etaNsVt, y=RsIsc/etaNsVt, z=VmpPluRsImp/etaNsVt;
-
-	    if(x==y) continue;
-	    
-	    // Rhの計算
-	    double Rh;
-	    double ZpXY = NAN;  // Z/(X-Y)もついでにここで計算しておく
-	    double eyx, ezx, exy, ezy, exz, eyz;
-	    
-	    if(x>=y && x>=z){
-		eyx = std::exp(y-x);
-		ezx = std::exp(z-x);
-		Rh = ( ( m_Vmp +VocMiVmp*eyx -m_Voc*ezx )
-		       / ( IscMiImp +m_Imp*eyx -m_Isc*ezx ) ) - xRs;
-		ZpXY = ezx/(1.0-eyx);
-	    }else if(y >= z){
-		exy = std::exp(x-y);
-		ezy = std::exp(z-y);
-		Rh = ( ( m_Vmp*exy +VocMiVmp -m_Voc*ezy )
-		       / ( IscMiImp*exy +m_Imp -m_Isc*ezy ) ) - xRs;
-		ZpXY = ezy/(exy-1.0);
-	    }else{
-		exz = std::exp(x-z);
-		eyz = std::exp(y-z);
-		Rh = ( ( m_Vmp*exz +VocMiVmp*eyz -m_Voc )
-		       / ( IscMiImp*exz +m_Imp*eyz -m_Isc ) ) - xRs;
-	    }
-
-	    if(std::isnan(Rh) || Rh<=0.0) continue;
-
-	    // I0の計算
-	    // double I01 = (1.0 +xRs/Rh )*m_Isc -m_Voc/Rh;
-	    double I01 = ( (Rh+xRs)*m_Isc -m_Voc )/Rh;
-      
-	    double oneXY, XoneXY, XpXY;
-	    if(x>=y){
-		double eyx1 = std::exp(y-x);
-		double emx = std::exp(-x);
-		oneXY = emx/(1.0-eyx1);
-		XoneXY = (1.0-emx)/(1.0-eyx1);
-		XpXY = 1.0/(1.0-eyx1);
-	    }else{
-		double exy1 = std::exp(x-y);
-		double emy = std::exp(-y);
-		oneXY = emy/(exy1-1.0);
-		XoneXY = (exy1-emy)/(exy1-1.0);
-		XpXY = exy1/(exy1-1.0);
-	    }
-      
-	    double I0 = I01*oneXY;
-	    if(!std::isfinite(I0) || I0<0.0) continue;
-
-	    // Iphの計算
-	    double Iph = I01*XoneXY +m_Voc/Rh;
-      
-	    if(!std::isfinite(Iph) || Iph<0.0) continue;
-
-	    // absAの計算
-	    double P0 = RsImpMiVmp/etaNsVt*I01;
-	    double P1 = (RsImpMiVmp +Rh*m_Imp )/Rh;
-
-	    double absA, lnZpXY, XYpZ;
-	    if( !std::isnan(ZpXY) ){  // zが最大、ではなかったら
-		absA = std::abs(P0*ZpXY+P1);  // ZpXYは上のRhの計算のところで計算している、ｚが最大でない場合
-	    }else{  // ｚが最大の場合
-		if(x > y) lnZpXY = -std::log(exz-eyz);
-		else lnZpXY = -std::log(eyz-exz);
-
-		XYpZ = exz-eyz;
-
-		double Atilder = lnZpXY +std::log( std::abs(P0 +P1*XYpZ) +std::abs(XYpZ) );
-		absA = std::exp(Atilder)-1.0;
-	    }
-	    
-	    if(!std::isfinite(absA)) continue;
-      
-	    // I0dの計算
-	    double W0 = (m_W01 +m_W02/xeta)/xeta;
-	    double I0d = W0*I0;
-	    double etadPerEta = m_etad/xeta;
-
-	    // Rsdの計算
-	    double Rsd = (etadPerEta -m_alphaSc +TInv)*xRs +etaNsVt/m_Isc*(std::exp(-y)-1.0)*W0;
-
-	    // Rhdの計算
-	    double W1 = Rh*( m_Voc/etaNsVt*( etadPerEta -m_betaOc +TInv ) -W0 );
-	    double W2 = (Rsd +(xRs+Rh)*m_alphaSc)*m_Isc +Rh*I0d -m_betaOc*m_Voc;  // +Rh*I0d modified 2024.1.21
-
-	    double RhdPerRh = ( I01*XpXY*W1 +W2 )/(RsIsc-m_Voc);
-
-	    // Iphdの計算
-	    // double Iphd = Isc/Rh*Rsd -RsIsc/(Rh*Rh)*Rhd +(1.0+xRs/Rh)*alphaSc*Isc;
-	    double Iphd = (Rsd -xRs*RhdPerRh +(xRs+Rh)*m_alphaSc)*m_Isc/Rh;
-
-	    // absBの計算
-	    double xxx = -m_Imp*Rsd -m_gammaMp*m_Vmp;
-	    double W3 = I01*( ( xxx +VmpPluRsImp*(etadPerEta +TInv) )/etaNsVt -W0 );
-	    double W4 = ( xxx +VmpPluRsImp*RhdPerRh )/Rh +Iphd +I0d;
-
-	    double absB;
-	    if( !std::isnan(ZpXY) ){  // zが最大、ではなかったら
-		absB = std::abs(ZpXY*W3 +W4);   // ZpXYはｚが最大でないときは、Rhの計算のところで求めている
-	    }else{  // ｚが最大のとき、このときlnZpXY, XYpZはAtilderのところで計算している
-		double Btilder = lnZpXY +std::log( std::abs(W3+W4*XYpZ)+std::abs(XYpZ) );
-		absB = std::exp(Btilder)-1.0;
-	    }
-
-	    if(!std::isfinite(absB)) continue;
-	    
-	    // Eの計算
-	    double E = absA/m_absA0 +absB/m_absB0;
-	    if(E < Emin){
-		this->m_Rs = xRs;
-		this->m_eta = xeta;
-		this->m_Rh = Rh;
-		Emin = E;
-	    }
-	    xeta += dEta;
-	}
-	xRs *= kRs;
-    }
-    
-    return Emin;
-}
-
 /******************    *************************************************************/
 void AdaptiveModel::set5params(double Rss, double etaa, double Rhh, double I00, double Iphh){
     m_Rs = Rss;
@@ -2742,6 +2780,8 @@ void AdaptiveModel::set5params(double Rss, double etaa, double Rhh, double I00, 
     m_Rh = Rhh;
     m_I0 = I00;
     m_Iph = Iphh;
+    m_Imax = getI(m_Vmin);  // 2026.11.23
+    m_Vmax = getV(m_Imin);
 }
 
 /********************     **********************************************************/
@@ -2762,8 +2802,10 @@ void AdaptiveModel::setGT(double G, double T){
     setVars();
     calcA0B0();
     calc();    // added Mar.4, 2026
-    m_Imax = getI(m_Vmin);
-    m_Vmax = getV(m_Imin);
+    
+    // m_Imax = getI(m_Vmin);
+    // m_Vmax = getV(m_Imin);
+    refreshImaxVmax();
 }
 
 /****** Suppose refreshment after set5params *******/
@@ -2877,6 +2919,8 @@ template<typename T> double Bisection<T>::search(double x1, double x2){
     }else if(f2==0.0){
 	return x2;
     }else{
+	printf("Bisection::search(), f1=%g, f2=%g\n", f1, f2);/////t
+	exit(0);/////////////////////t
 	return std::numeric_limits<double>::quiet_NaN();
     }
 }
@@ -3037,8 +3081,8 @@ public:
 /** Constructor     ****************************************************************
  *  出力：m_gc, m_amInit, m_G, m_T, m_Tkel, m_kT, m_etabVt, m_Ib0, m_lnIb0
  *  関数呼び出し：AdaptiveModelのコンストラクター    *******************************/
-Substring::Substring(GlobalConstants &gcc, double GG, double TT): m_gc{gcc}, m_amInit{gcc,GG,TT},
-							       m_G{GG}, m_T{TT}{
+Substring::Substring(GlobalConstants &gcc, double GG, double TT)
+    :m_gc{gcc}, m_amInit{gcc,GG,TT}, m_G{GG}, m_T{TT}{
     m_Tkel = TT+273.15;
     m_kT = 1.380649E-23*m_Tkel;
     m_etabVt = 1.1*m_kT/1.602176634E-19;
@@ -3050,8 +3094,8 @@ Substring::Substring(GlobalConstants &gcc, double GG, double TT): m_gc{gcc}, m_a
     m_VmaxSum = m_VmaxInit*m_gc.Ns_sub;  // Mar.4,2026
     m_ImaxMin = m_amInit.getImax();  // Mar.4,2026
     m_nVmin = m_gc.Ns_sub*m_amInit.getVmin();
+    
     m_VbMin = -m_etabVt*std::log(m_IbMax/m_Ib0+1.0);
-
     m_VbypassDiodeOn = -m_etabVt*log(1.0E-3/m_Ib0 +1);  // 1mA以上ならオンとみなす
 }
 
@@ -3207,19 +3251,21 @@ void Substring::setGT(double G, double T){
     m_Ib0 = m_gc.IscSTC*(1.0+m_gc.alphaSc*(m_T-25.0))/( exp(0.6/(m_etabVt))-1.0 );
     m_lnIb0 = log(m_Ib0);
 
-    m_ImaxMax = m_amInit.getImax();
-    m_ImaxMin = m_amInit.getImax();
-    m_VmaxInit = m_amInit.getVmax();
-    m_VmaxSum = m_VmaxInit*m_gc.Ns_sub;
-    for(int i=0; i<m_vam.size(); i++){
-	double Imax {m_vam[i].getImax()};
-	if(Imax > m_ImaxMax) m_ImaxMax = Imax;
-	if(Imax < m_ImaxMin) m_ImaxMin = Imax;
+    // m_ImaxMax = m_amInit.getImax();
+    // m_ImaxMin = m_amInit.getImax();
+    // m_VmaxInit = m_amInit.getVmax();
+    // m_VmaxSum = m_VmaxInit*m_gc.Ns_sub;
+    // for(int i=0; i<m_vam.size(); i++){
+    // 	double Imax {m_vam[i].getImax()};
+    // 	if(Imax > m_ImaxMax) m_ImaxMax = Imax;
+    // 	if(Imax < m_ImaxMin) m_ImaxMin = Imax;
 	
-	double Vmax {m_vam[i].getVmax()};
-	m_VmaxSum -= m_VmaxInit*m_vamNum[i];
-	m_VmaxSum += Vmax*m_vamNum[i];
-    }
+    // 	double Vmax {m_vam[i].getVmax()};
+    // 	m_VmaxSum -= m_VmaxInit*m_vamNum[i];
+    // 	m_VmaxSum += Vmax*m_vamNum[i];
+    // }
+    
+    // refreshMaxMin();   // don't do
     
     // m_nVmin = m_gc.Ns_sub*m_amInit.getVmin();
     m_VbMin = -m_etabVt*std::log(m_IbMax/m_Ib0+1.0);
@@ -3230,19 +3276,25 @@ void Substring::setGT(double G, double T){
 void Substring::refreshMaxMin(){
     m_amInit.refreshImaxVmax();
     for(int i=0; i<m_vam.size(); i++) m_vam[i].refreshImaxVmax();
+
+    if(m_vamNumSum < m_gc.Ns_sub){
+	m_ImaxMax = m_amInit.getImax();
+	m_ImaxMin = m_amInit.getImax();
+    }else{
+	m_ImaxMax = -1000.0;
+	m_ImaxMin = 1000.0;
+    }
     
-    m_ImaxMax = m_amInit.getImax();
-    m_ImaxMin = m_amInit.getImax();
-    m_VmaxInit = m_amInit.getVmax();
-    m_VmaxSum = m_VmaxInit*m_gc.Ns_sub;
+    // m_VmaxInit = m_amInit.getVmax();
+    m_VmaxSum = 0.0;
+    if(m_vamNumSum < m_gc.Ns_sub)
+	m_VmaxSum += (m_gc.Ns_sub-m_vamNumSum)*m_amInit.getVmax();
     for(int i=0; i<m_vam.size(); i++){
 	double Imax {m_vam[i].getImax()};
 	if(Imax > m_ImaxMax) m_ImaxMax = Imax;
 	if(Imax < m_ImaxMin) m_ImaxMin = Imax;
 	
-	double Vmax {m_vam[i].getVmax()};
-	m_VmaxSum -= m_VmaxInit*m_vamNum[i];
-	m_VmaxSum += Vmax*m_vamNum[i];
+	m_VmaxSum += m_vam[i].getVmax()*m_vamNum[i];
     }
 }
 
@@ -3269,15 +3321,18 @@ void Substring::getVIafter(int k){
 void Substring::addAM(AdaptiveModel &am, int amNum){
     m_vam.push_back(am);
     m_vamNum.push_back(amNum);
-    // printf("ImaxMax=%g, ImaxMin=%g, VmaxSum=%g\n", m_ImaxMax, m_ImaxMin, m_VmaxSum);/////////
-    double Imax {am.getImax()};
-    if(Imax > m_ImaxMax) m_ImaxMax = Imax;
-    if(Imax < m_ImaxMin) m_ImaxMin = Imax;
-    double Vmax {am.getVmax()};
-    m_VmaxSum -= m_VmaxInit*amNum;
-    m_VmaxSum += Vmax*amNum;
     m_vamNumSum += amNum;
-    // printf("ImaxMax=%g, ImaxMin=%g, VmaxSum=%g\n", m_ImaxMax, m_ImaxMin, m_VmaxSum);/////////
+    
+    // // printf("ImaxMax=%g, ImaxMin=%g, VmaxSum=%g\n", m_ImaxMax, m_ImaxMin, m_VmaxSum);/////////t
+    // double Imax {am.getImax()};
+    // if(Imax > m_ImaxMax) m_ImaxMax = Imax;
+    // if(Imax < m_ImaxMin) m_ImaxMin = Imax;
+    // double Vmax {am.getVmax()};
+    // // printf("Vmax=%g\n", Vmax);/////////////////////////t
+    // m_VmaxSum -= m_VmaxInit*amNum;
+    // m_VmaxSum += Vmax*amNum;
+    
+    // refreshMaxMin();  // don't do. Only do from StringGroup.
 }
 
 /********************************************************************************/
@@ -3288,15 +3343,16 @@ void Substring::addAM(double X[4], int amNum){
 		      m_gc.alphaSc, m_gc.betaOc, m_gc.gammaMp, m_G, m_T, 1, m_gc};
     m_vam.push_back(am);
     m_vamNum.push_back(amNum);
-    // printf("ImaxMax=%g, ImaxMin=%g, VmaxSum=%g\n", m_ImaxMax, m_ImaxMin, m_VmaxSum);/////////
-    double Imax {am.getImax()};
-    if(Imax > m_ImaxMax) m_ImaxMax = Imax;
-    if(Imax < m_ImaxMin) m_ImaxMin = Imax;
-    double Vmax {am.getVmax()};
-    m_VmaxSum -= m_VmaxInit*amNum;
-    m_VmaxSum += Vmax*amNum;
     m_vamNumSum += amNum;
-    // printf("ImaxMax=%g, ImaxMin=%g, VmaxSum=%g\n", m_ImaxMax, m_ImaxMin, m_VmaxSum);/////////
+    // // printf("ImaxMax=%g, ImaxMin=%g, VmaxSum=%g\n", m_ImaxMax, m_ImaxMin, m_VmaxSum);/////////
+    // double Imax {am.getImax()};
+    // if(Imax > m_ImaxMax) m_ImaxMax = Imax;
+    // if(Imax < m_ImaxMin) m_ImaxMin = Imax;
+    // double Vmax {am.getVmax()};
+    // m_VmaxSum -= m_VmaxInit*amNum;
+    // m_VmaxSum += Vmax*amNum;
+    
+    // refreshMaxMin();   // don't do. Only do from StringGroup.
 }
 
 /** AdaptiveModel m_amInitのSTCパラメータをセットする   ********************************
@@ -3659,6 +3715,7 @@ double StringModel::getI(double V){
 	Bisection<StringModel> bis {this};
 	m_Vfunc = V;
 	// return bis.search(-0.99*m_Ib0, 2.0*m_IscSub);
+	printf("m_mIb099=%g, m_IscSub2=%g, getV(m_mIb099)=%g, getV(m_IscSub2)=%g, m_Vfunc=%g\n", m_mIb099, m_IscSub2, getV(m_mIb099), getV(m_IscSub2), m_Vfunc);/////////////////t
 	return bis.search(m_mIb099, m_IscSub2);
     }
 }
@@ -3707,22 +3764,24 @@ void StringModel::addSS(Substring &ss, int l){
     m_vssNum.push_back(l);
     m_vssNumSum += l;
 
-    double Isc_ss {ss.getI(0.0)};
-    if(Isc_ss > m_IscSub) m_IscSub = Isc_ss;
+    // double Isc_ss {ss.getI(0.0)};
+    // // printf("StringModel::addSS(), Isc_ss=%g\n", Isc_ss);///////////////////////t
+    // if(Isc_ss > m_IscSub) m_IscSub = Isc_ss;
 
-    // printf("auau2\n");//////////////////
-    // m_Vmin = getV(2.0*m_IscSub);
-    // printf("auau3\n");//////////////////
-    // m_Vmax = getV(m_mIb099);
+    // // printf("auau2\n");//////////////////
+    // // m_Vmin = getV(2.0*m_IscSub);
+    // // printf("auau3\n");//////////////////
+    // // m_Vmax = getV(m_mIb099);
 
-    try{
-	m_Vmin = getV(2.0*m_IscSub);
-	m_Vmax = getV(m_mIb099);
-    }catch(std::exception e){
-	std::cout << e.what() << "-->StringModel::StringModel\n";
-	exit(0);//////////////t
-    }
-
+    // try{
+    // 	m_Vmin = getV(2.0*m_IscSub);
+    // 	m_Vmax = getV(m_mIb099);
+    // }catch(std::exception e){
+    // 	std::cout << e.what() << "-->StringModel::StringModel\n";
+    // 	exit(0);//////////////t
+    // }
+    
+    // refreshMaxMin(); //don't do. Only do from StringGroup  
 }
 
 /******************************************************************************/
@@ -3734,32 +3793,34 @@ void StringModel::setGT(double G, double T){
 
     m_Ib0 = m_ssInit.getIb0();
     m_etabVt = m_ssInit.getEtabVt();
-
-    m_IscSub = m_ssInit.getI(0.0);
     m_mIb099 = -0.99999*m_Ib0;
-    m_IscSub2 = 2.0*m_IscSub;
 
-    for(int i=0; i<m_vss.size(); i++){
-	double Isc_ss {m_vss[i].getI(0.0)};
-	if(Isc_ss > m_IscSub) m_IscSub = Isc_ss;
-    }
+    // m_IscSub = m_ssInit.getI(0.0);
+    // m_IscSub2 = 2.0*m_IscSub;
+
+    // for(int i=0; i<m_vss.size(); i++){
+    // 	double Isc_ss {m_vss[i].getI(0.0)};
+    // 	if(Isc_ss > m_IscSub) m_IscSub = Isc_ss;
+    // }
     
-    m_Vmin = getV(2.0*m_IscSub);
-    m_Vmax = getV(m_mIb099);
+    // m_Vmin = getV(2.0*m_IscSub);
+    // m_Vmax = getV(m_mIb099);
 }
 
 /******* Suppose refreshment after set5params of adaptiveModel ************/
 void StringModel::refreshMaxMin(){
-    m_ssInit.refreshMaxMin();
+    if(m_vssNumSum < m_gc.L){
+	m_ssInit.refreshMaxMin();
+	m_IscSub = m_ssInit.getI(0.0);
+    }else m_IscSub = -1000.0;
+
     for(int i=0; i<m_vss.size(); i++) m_vss[i].refreshMaxMin();
-    
-    m_IscSub = m_ssInit.getI(0.0);
-    m_IscSub2 = 2.0*m_IscSub;
 
     for(int i=0; i<m_vss.size(); i++){
 	double Isc_ss {m_vss[i].getI(0.0)};
 	if(Isc_ss > m_IscSub) m_IscSub = Isc_ss;
     }
+    m_IscSub2 = 2.0*m_IscSub;
     
     m_Vmin = getV(2.0*m_IscSub);
     m_Vmax = getV(m_mIb099);
@@ -3934,18 +3995,19 @@ void StringGroup::distSTCParams(){
         // printf("m_vsm[%d] num=%d m_vsmNumSum=%d\n", s, m_vsmNum[s], m_vsmNumSum);//////////////////////
         
         for(int l=0; l < m_gc.L; l++){
-            Substring ss(m_gc, m_G, m_T); // from here no Initial?? 2026.11.13
-            m_vsm[s].addSS(ss, 1);
-            // printf("substring m_vsm[%d].m_vss[%d] num=%d\n", s, l, m_vsm[s].m_vssNum[l]);////////
-            AdaptiveModel am(m_gc, m_G, m_T, false, false); // STCparamsChanged=false, doCalc=false
             printf("s=%d, l=%d\n", s, l);///////////////////////t
+            Substring ss(m_gc, m_G, m_T);
+            AdaptiveModel am(m_gc, m_G, m_T, false, false); // STCparamsChanged=false, doCalc=false
             am.changeSTCParams(gen(), gen(), gen(), gen());
-            // exit(0);/////////////////////////////t
-            // m_vsm[s].m_vss[l].addAM(am, m_gc.Ns_sub);
+            ss.addAM(am, m_gc.Ns_sub);
+	    m_vsm[s].addSS(ss, 1);
+
             // printf("m_vsm[%d].m_vss[%d]  vam_num=%d\n", s, l, m_vsm[s].m_vss[l].m_vamNum[0]);////////
 	    // exit(0);////////////////////////t
         }
     }
+    
+    refreshMaxMin();
 }
 
 /** Calculate stringGroup current I (A) for voltage V (V)    ************************
@@ -3955,9 +4017,15 @@ double StringGroup::getI(double V){
     if(V < m_Vmin) return std::numeric_limits<double>::infinity();
     else if(m_Vmax < V) return -m_Ib0sg;
     else{
-	double I = (m_gc.S-m_vsmNumSum) * m_smInit.getI(V);
+	double I;
+	if(m_vsmNumSum < m_gc.S){
+	    I = (m_gc.S-m_vsmNumSum) * m_smInit.getI(V);
+	    printf("V=%g, m_smInit.getI(V)=%g\n", V, m_smInit.getI(V));//////t
+	}else I = 0.0;
+	
 	for(int i=0; i<m_vsm.size(); i++){
 	    I += m_vsm[i].getI(V)*m_vsmNum[i];
+	    printf("i=%d, V=%g, m_vsm[i].getI(V)=%g\n", i, V, m_vsm[i].getI(V));/////t
 	}
 	return I;
     }
@@ -3994,6 +4062,7 @@ void StringGroup::getI(double Ik[GlobalConstants::K]){
 /** Calculate stringGroup voltage V (V) for current I (A)    ************************
  *  入力： m_Imax, m_Vmin        ***************************************************/
 double StringGroup::getV(double I){
+    printf("StringGroup::getV(), m_Vmin=%g, m_Vmax=%g, getI(m_Vmin)=%g, getI(m_Vmax)=%g\n", m_Vmin, m_Vmax, getI(m_Vmin), getI(m_Vmax));///////////////////////t
     if(m_Imax < I) return m_Vmin;
     else if(-m_Ib0sg <= I && I < m_Imin) return std::numeric_limits<double>::infinity();
     else if(I < -m_Ib0sg) return  std::numeric_limits<double>::quiet_NaN();
@@ -4036,13 +4105,8 @@ void StringGroup::setGT(double G, double T){
     m_G = G;
     m_T = T;
 
-    if(m_vsmNumSum < m_gc.S){
-        m_smInit.setGT(G, T);
-        printf("m_vsmNumSum < m_gc.S\n");/////////////t
-    }else{
-        printf("no m_vsmNumSum < m_gc.S\n");/////////////t
-    }
-    exit(0);//////////////////////t
+    if(m_vsmNumSum < m_gc.S) m_smInit.setGT(G, T);
+
     for(int i=0; i<m_vsm.size(); i++) m_vsm[i].setGT(G, T);
 
     m_Ib0 = m_smInit.getIb0();
@@ -4064,11 +4128,17 @@ void StringGroup::setGT(double G, double T){
 
 /****** Refresh maxmin parameters after set5params of adaptiveModel ***********/
 void StringGroup::refreshMaxMin(){
-    m_smInit.refreshMaxMin();
+    if(m_vsmNumSum < m_gc.S){
+	m_smInit.refreshMaxMin();
+	m_Vmin = m_smInit.getVmin();
+	m_Vmax = m_smInit.getVmax();
+    }else{
+	m_Vmin = -100.0;   // Vmin = max Vmin_i !!
+	m_Vmin = -100.0;
+    }
+    
     for(int i=0; i<m_vsm.size(); i++) m_vsm[i].refreshMaxMin();
 
-    m_Vmin = m_smInit.getVmin();
-    m_Vmax = m_smInit.getVmax();
     for(int i=0; i<m_vsm.size(); i++){
 	double Vmax {m_vsm[i].getVmax()};
 	if(Vmax > m_Vmax) m_Vmax = Vmax;
@@ -4087,7 +4157,7 @@ double StringGroup::operator()(const double V){
 /***************************************************************/
 double StringGroup::getPmax(double &Vmp, double &Imp){
     double Voc {getV(0.0)};
-    // printf("Voc=%g\n", Voc);//////////////////////////////
+    printf("Voc=%g, m_Ib0sg=%g\n", Voc, m_Ib0sg);//////////////////////////////t
 
     // Golden golden;
     // golden.ax = 0.0;
@@ -4517,7 +4587,7 @@ void MyCalendar::set(std::string timeStr){
     // }
 
     tm_year = stoi(splitStr[0])-1900;
-    tm_mon = stoi(splitStr[1])-1;  // 1譛医′0
+    tm_mon = stoi(splitStr[1])-1;  // 1月が0
     tm_mday = stoi(splitStr[2]);
     std::vector<std::string> splitStrTime = PCSData::splitString(splitStr[3], ':');
     tm_hour = stoi(splitStrTime[0]);
@@ -4532,7 +4602,7 @@ void MyCalendar::set(std::string timeStr){
 
 void MyCalendar::set(int y, int m, int d, int h, int min){
     tm_year = y-1900;
-    tm_mon = m-1;  // 1譛医′0
+    tm_mon = m-1;  // 1月が0
     tm_mday = d;
     tm_hour = h;
     tm_min = min;
@@ -4613,7 +4683,7 @@ struct SearchResult{
     // inputs
     double Isc, Voc, Imp, Vmp, Tkel, absA0, absB0;
     // outputs
-    double Rs, eta, Rh, I0, Iph, Emin;
+    double Rs=0.0, eta=1.0, Rh=100.0, I0=1.0e-9, Iph=10.0, Emin=100.0;
 
     bool equal(SearchResult &sr);
 };
@@ -4638,7 +4708,9 @@ private:
     float m_VocSTC_MD;
     float m_ImpSTC_MD;
     float m_VmpSTC_MD;
-
+    
+    void readFile();
+    void saveFile();
 public:
     SearchHistoryAM(bool haveGPU);
     ~SearchHistoryAM();
@@ -4651,9 +4723,6 @@ public:
     int haveSearchResult(SearchResult &sr);
     double absDist(SearchResult &sr1, SearchResult &sr2);
     int nearestSearchResult(SearchResult &sr, double &minAbsDist);
-    
-    void readFile();
-    void saveFile();
 };
 
 // /******* 2026.11.3--
@@ -4821,8 +4890,8 @@ void SearchHistoryAM::readFile(){
 	m_vsr.push_back(sr);
 	m_fileLineNum++;
     }
-    printf("SearchHistoryAM::readFile(), file '%s' read.\n",
-	   m_fileName.c_str());///////////////////
+    printf("SearchHistoryAM::readFile(), file '%s' read. m_fileLineNum=%d\n",
+	   m_fileName.c_str(), m_fileLineNum);///////////////////
 }
 
 // /***************************************************************/
@@ -4889,3 +4958,196 @@ void SearchHistoryAM::saveFile(){
 //     fs.close();
 //     printf("SearchHistoryLM::saveFile(), %zd lines added to file '%s'.\n", m_vsr.size()-m_fileLineNum, m_fileName.c_str());///////////////////
 // }
+/************************************************************************
+            ludcmp.h
+*********************************************************************/
+#ifndef LUDCMP_H
+#define LUDCMP_H
+#include "nr3.h"
+
+struct LUdcmp
+{
+    Int n;
+    MatDoub lu;
+    VecInt indx;
+    Doub d;
+    LUdcmp(MatDoub_I &a);
+    void solve(VecDoub_I &b, VecDoub_O &x);
+    void solve(MatDoub_I &b, MatDoub_O &x);
+    void inverse(MatDoub_O &ainv);
+    Doub det();
+    void mprove(VecDoub_I &b, VecDoub_IO &x);
+    MatDoub_I &aref;
+
+    LUdcmp(double *a, int nn);
+    void solve(const double *bb, double *xx, int nn);
+};
+
+#endif
+// -*- C++ -*-
+/******************************************************************************
+ *      ludcmp.cu
+ *****************************************************************************/
+#include "ludcmp.h"
+
+void LUdcmp::solve(const double *bb, double *xx, int nn){
+    VecDoub b(nn, bb);
+    VecDoub x(nn, xx);
+
+    solve(b, x);
+    for(int i=0; i<nn; i++)
+        xx[i] = x[i];
+}
+
+LUdcmp::LUdcmp(double *a, int nn):
+    n(nn), lu(nn, nn, a), aref(MatDoub(nn, nn)), indx(nn){
+
+    // for(int i=0; i<nn; i++)
+    //     for(int j=0; j<nn; j++)
+    //         printf("lu[%d][%d]=%g\n", i, j, lu[i][j]);
+
+    const Doub TINY=1.0e-40;
+    Int i,imax,j,k;
+    Doub big,temp;
+    VecDoub vv(n);
+    d=1.0;
+    for (i=0;i<n;i++) {
+        big=0.0;
+        for (j=0;j<n;j++)
+            if ((temp=abs(lu[i][j])) > big) big=temp;
+        if (big == 0.0) throw("Singular matrix in LUdcmp");
+        vv[i]=1.0/big;
+    }
+    for (k=0;k<n;k++) {
+        big=0.0;
+        for (i=k;i<n;i++) {
+            temp=vv[i]*abs(lu[i][k]);
+            if (temp > big) {
+                big=temp;
+                imax=i;
+            }
+        }
+        if (k != imax) {
+            for (j=0;j<n;j++) {
+                temp=lu[imax][j];
+                lu[imax][j]=lu[k][j];
+                lu[k][j]=temp;
+            }
+            d = -d;
+            vv[imax]=vv[k];
+        }
+        indx[k]=imax;
+        if (lu[k][k] == 0.0) lu[k][k]=TINY;
+        for (i=k+1;i<n;i++) {
+            temp=lu[i][k] /= lu[k][k];
+            for (j=k+1;j<n;j++)
+                lu[i][j] -= temp*lu[k][j];
+        }
+    }
+}
+
+LUdcmp::LUdcmp(MatDoub_I &a) : n(a.nrows()), lu(a), aref(a), indx(n) {
+    const Doub TINY=1.0e-40;
+    Int i,imax,j,k;
+    Doub big,temp;
+    VecDoub vv(n);
+    d=1.0;
+    for (i=0;i<n;i++) {
+        big=0.0;
+        for (j=0;j<n;j++)
+            if ((temp=abs(lu[i][j])) > big) big=temp;
+        if (big == 0.0) throw("Singular matrix in LUdcmp");
+        vv[i]=1.0/big;
+    }
+    for (k=0;k<n;k++) {
+        big=0.0;
+        for (i=k;i<n;i++) {
+            temp=vv[i]*abs(lu[i][k]);
+            if (temp > big) {
+                big=temp;
+                imax=i;
+            }
+        }
+        if (k != imax) {
+            for (j=0;j<n;j++) {
+                temp=lu[imax][j];
+                lu[imax][j]=lu[k][j];
+                lu[k][j]=temp;
+            }
+            d = -d;
+            vv[imax]=vv[k];
+        }
+        indx[k]=imax;
+        if (lu[k][k] == 0.0) lu[k][k]=TINY;
+        for (i=k+1;i<n;i++) {
+            temp=lu[i][k] /= lu[k][k];
+            for (j=k+1;j<n;j++)
+                lu[i][j] -= temp*lu[k][j];
+        }
+    }
+}
+void LUdcmp::solve(VecDoub_I &b, VecDoub_O &x)
+{
+    Int i,ii=0,ip,j;
+    Doub sum;
+    if (b.size() != n || x.size() != n)
+        throw("LUdcmp::solve bad sizes");
+    for (i=0;i<n;i++) x[i] = b[i];
+    for (i=0;i<n;i++) {
+        ip=indx[i];
+        sum=x[ip];
+        x[ip]=x[i];
+        if (ii != 0)
+            for (j=ii-1;j<i;j++) sum -= lu[i][j]*x[j];
+        else if (sum != 0.0)
+            ii=i+1;
+        x[i]=sum;
+    }
+    for (i=n-1;i>=0;i--) {
+        sum=x[i];
+        for (j=i+1;j<n;j++) sum -= lu[i][j]*x[j];
+        x[i]=sum/lu[i][i];
+    }
+}
+
+void LUdcmp::solve(MatDoub_I &b, MatDoub_O &x)
+{
+    int i,j,m=b.ncols();
+    if (b.nrows() != n || x.nrows() != n || b.ncols() != x.ncols())
+        throw("LUdcmp::solve bad sizes");
+    VecDoub xx(n);
+    for (j=0;j<m;j++) {
+        for (i=0;i<n;i++) xx[i] = b[i][j];
+        solve(xx,xx);
+        for (i=0;i<n;i++) x[i][j] = xx[i];
+    }
+}
+void LUdcmp::inverse(MatDoub_O &ainv)
+{
+    Int i,j;
+    ainv.resize(n,n);
+    for (i=0;i<n;i++) {
+        for (j=0;j<n;j++) ainv[i][j] = 0.;
+        ainv[i][i] = 1.;
+    }
+    solve(ainv,ainv);
+}
+Doub LUdcmp::det()
+{
+    Doub dd = d;
+    for (Int i=0;i<n;i++) dd *= lu[i][i];
+    return dd;
+}
+void LUdcmp::mprove(VecDoub_I &b, VecDoub_IO &x)
+{
+    Int i,j;
+    VecDoub r(n);
+    for (i=0;i<n;i++) {
+        Ldoub sdp = -b[i];
+        for (j=0;j<n;j++)
+            sdp += (Ldoub)aref[i][j] * (Ldoub)x[j];
+        r[i]=sdp;
+    }
+    solve(r,r);
+    for (i=0;i<n;i++) x[i] -= r[i];
+}
