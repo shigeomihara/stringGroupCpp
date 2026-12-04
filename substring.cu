@@ -175,7 +175,8 @@ double Substring::setVarsGetE(){
 void Substring::setGT(double G, double T){
     m_G = G;
     m_T = T;
-    m_amInit.setGT(G, T);
+    
+    if(m_vamNumSum < m_gc.Ns_sub) m_amInit.setGT(G, T);
     for(int i=0; i<m_vam.size(); i++) m_vam[i].setGT(G, T);
 
     m_Tkel = m_T+273.15;
@@ -207,10 +208,10 @@ void Substring::setGT(double G, double T){
 
 /****** Suppose refreshment after set5params of adaptiveModel ******/
 void Substring::refreshMaxMin(){
-    m_amInit.refreshImaxVmax();
     for(int i=0; i<m_vam.size(); i++) m_vam[i].refreshImaxVmax();
 
     if(m_vamNumSum < m_gc.Ns_sub){
+        m_amInit.refreshImaxVmax();
 	m_ImaxMax = m_amInit.getImax();
 	m_ImaxMin = m_amInit.getImax();
     }else{

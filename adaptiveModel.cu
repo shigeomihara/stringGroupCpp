@@ -84,8 +84,9 @@ void AdaptiveModel::changeSTCParams(double r0, double r1, double r2, double r3){
     setVars();
     calcA0B0();
     calc();
-    m_Imax = getI(m_Vmin);
-    m_Vmax = getV(m_Imin);
+    
+    // m_Imax = getI(m_Vmin);
+    // m_Vmax = getV(m_Imin);
     // printf("AdaptiveModel::changeSTCParams() done\n");////////////////////////t
 }
 
@@ -1389,8 +1390,8 @@ void AdaptiveModel::setGT(double G, double T){
     m_T = T;
     
     setVars();
-    // calcA0B0();
-    // calc();    // added Mar.4, 2026
+    calcA0B0();
+    calc();    // added Mar.4, 2026
     
     // // m_Imax = getI(m_Vmin);
     // // m_Vmax = getV(m_Imin);
@@ -1399,9 +1400,6 @@ void AdaptiveModel::setGT(double G, double T){
 
 /****** Suppose refreshment after set5params *******/
 void AdaptiveModel::refreshImaxVmax(){
-    calcA0B0();
-    calc();
-    
     m_Imax = getI(m_Vmin);
     m_Vmax = getV(m_Imin);
 }    

@@ -149,11 +149,15 @@ void StringGroup::setGT(double G, double T){
     m_G = G;
     m_T = T;
 
-    if(m_vsmNumSum < m_gc.S) m_smInit.setGT(G, T);
-
     for(int i=0; i<m_vsm.size(); i++) m_vsm[i].setGT(G, T);
+    
+    if(m_vsmNumSum < m_gc.S){
+        m_smInit.setGT(G, T);
+        m_Ib0 = m_smInit.getIb0();
+    }else{
+        m_Ib0 = m_vsm[0].getIb0();
+    }
 
-    m_Ib0 = m_smInit.getIb0();
     m_Ib0sg = m_gc.S*m_Ib0;
 
     // m_Vmin = m_smInit.getVmin();

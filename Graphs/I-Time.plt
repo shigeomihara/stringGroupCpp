@@ -34,7 +34,6 @@ set output "I-TimeSim.png"
 set datafile separator comma
 #set datafile separator ", "
 
-#plot "GTIVTimeSim.dat" using 5:1 with linespoints pt 7 lc "red" ps 0.5 notitle
-plot "../Dat/GTIVTimeSim.dat" using 1:($4) with linespoints pt 7 lc "blue" ps 0.5 axes x1y1 title "{/Arial:Italic=20 Imeas}" at 0.8, 0.9,\
- "../Dat/GTIVTimeSim.dat" using 1:($6) with linespoints pt 7 lc "red" ps 0.5 axes x1y2 title "{/Arial:Italic=20 ImpSim}" at 0.8, 0.83
-#plot "PstcTime0.dat" using 1:2 with linespoints pt 7 lc "blue" ps 0.5 notitle
+plot "../Dat/GTIVTimeSim.dat" using 1:($4) with linespoints pt 7 lc "blue" ps 0.3 axes x1y1 title "{/Arial:Italic=20 Imeas}" at 0.8, 0.9,\
+"../Dat/GTIVTimeSim.dat" using 1:($6) with linespoints pt 7 lc "dark-green" ps 0.3 axes x1y1 title "{/Arial:Italic=20 Imeas}" at 0.8, 0.83,\
+"../Dat/GTIVTimeSim.dat" using 1:($8) with linespoints pt 7 lc "red" ps 0.3 axes x1y2 title "{/Arial:Italic=20 ImpSim}" at 0.8, 0.76

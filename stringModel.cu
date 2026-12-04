@@ -306,10 +306,16 @@ void StringModel::addSS(Substring &ss, int l){
 void StringModel::setGT(double G, double T){
     m_G = G;
     m_T = T;
-    m_ssInit.setGT(G, T);
+    
     for(int i=0; i<m_vss.size(); i++) m_vss[i].setGT(G, T);
 
-    m_Ib0 = m_ssInit.getIb0();
+    if(m_vssNumSum < m_gc.L){
+        m_ssInit.setGT(G, T);
+        m_Ib0 = m_ssInit.getIb0();
+    }else{
+        m_Ib0 = m_vss[0].getIb0();
+    }
+    
     m_etabVt = m_ssInit.getEtabVt();
     m_mIb099 = -0.99999*m_Ib0;
 
