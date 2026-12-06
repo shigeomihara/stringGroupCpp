@@ -39,10 +39,12 @@ void StringGroup::distSTCParams(){
         // printf("m_vsm[%d] num=%d m_vsmNumSum=%d\n", s, m_vsmNum[s], m_vsmNumSum);//////////////////////
         
         for(int l=0; l < m_gc.L; l++){
-            // printf("s=%d, l=%d\n", s, l);///////////////////////t
+            printf("s=%d, l=%d\n", s, l);///////////////////////t
             Substring ss(m_gc, m_G, m_T);
             AdaptiveModel am(m_gc, m_G, m_T, false, false); // STCparamsChanged=false, doCalc=false
+	    printf("auau1\n");//////////////////t
             am.changeSTCParams(gen(), gen(), gen(), gen());
+	    printf("auau2\n");//////////////////t
             ss.addAM(am, m_gc.Ns_sub);
 	    m_vsm[s].addSS(ss, 1);
 
@@ -118,10 +120,11 @@ double StringGroup::getV(double I){
     return 0.0;
 }
 
-/***************     getIで使われる２分法用のメソッド      **************************/
+/***************     getIで使われる２分法用のメソッド      **********************/
 double StringGroup::func(double V){
     return getI(V)-m_Ifunc;
 }
+
 /************************************************************************/
 void StringGroup::addSM(StringModel &sm, int s){
     m_vsm.push_back(sm);
@@ -149,7 +152,10 @@ void StringGroup::setGT(double G, double T){
     m_G = G;
     m_T = T;
 
-    for(int i=0; i<m_vsm.size(); i++) m_vsm[i].setGT(G, T);
+    for(int i=0; i<m_vsm.size(); i++){
+	printf("String %d\n", i);///////////////////////////////t
+	m_vsm[i].setGT(G, T);
+    }
     
     if(m_vsmNumSum < m_gc.S){
         m_smInit.setGT(G, T);
@@ -226,18 +232,19 @@ double StringGroup::getPmax(double &Vmp, double &Imp){
     return Pmax;
 }
 
-// /********************** 2026.10.28-- ****************************/
-// void StringGroup::paramEstim2(double GG[], double TT[], double II[], double VV[], std::string Time[]){
-//     // printf("StringGroup.paramEstim2()\n");/////////////////////
-//     double I[GlobalConstants::K];
-//     for(int k=0; k < m_gc.K; k++){
-//         // setGT(GG[k], TT[k]);
-//         // I[k] = getI(VV[k]);
-// 	I[k] = getI_LM(VV[k]);
-//         // printf("II[%d]=%g, I[%d]=%g\n", k, II[k], k, I[k]);////////////
-//     }
+/********************** 2026.10.28-- ****************************/
+void StringGroup::paramEstim2(double GG[], double TT[], double II[], double VV[], std::string Time[]){
+    printf("StringGroup.paramEstim2()\n");/////////////////////t
+    double I[GlobalConstants::K];
+    for(int k=0; k < m_gc.K; k++){
+        setGT(GG[k], TT[k]);
+	exit(0);//////////////////////t
+        I[k] = getI(VV[k]);
+	// I[k] = getI_LM(VV[k]);
+        printf("II[%d]=%g, I[%d]=%g\n", k, II[k], k, I[k]);////////////t
+    }
 
-// }
+}
 
 /** 測定データG, T, I, V に最もフィットするパラメータを探索して、それに設定する   ***
  *  出力： m_aG[], m_aT[], m_aIsg[], m_aVsg[]     **********************************/

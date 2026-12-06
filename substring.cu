@@ -177,8 +177,11 @@ void Substring::setGT(double G, double T){
     m_T = T;
     
     if(m_vamNumSum < m_gc.Ns_sub) m_amInit.setGT(G, T);
-    for(int i=0; i<m_vam.size(); i++) m_vam[i].setGT(G, T);
-
+    for(int i=0; i<m_vam.size(); i++){
+	// printf("Cell %d\n", i);////////////////////////t
+	m_vam[i].setGT(G, T);
+    }
+    
     m_Tkel = m_T+273.15;
     m_kT = 1.380649E-23*m_Tkel;
     m_etabVt = 1.1*m_kT/1.602176634E-19;

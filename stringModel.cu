@@ -307,8 +307,11 @@ void StringModel::setGT(double G, double T){
     m_G = G;
     m_T = T;
     
-    for(int i=0; i<m_vss.size(); i++) m_vss[i].setGT(G, T);
-
+    for(int i=0; i<m_vss.size(); i++){
+	printf("Substring %d\n", i);/////////////////////////t
+	m_vss[i].setGT(G, T);
+    }
+    
     if(m_vssNumSum < m_gc.L){
         m_ssInit.setGT(G, T);
         m_Ib0 = m_ssInit.getIb0();

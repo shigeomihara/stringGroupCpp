@@ -56,15 +56,15 @@ int main(void){
     auto start = std::chrono::system_clock::now();
     std::cout << std::setprecision(20); //////////////////t
 
-    PCSData pd(gc);
-    SimPCSData spd;
-    // pd.readFile("Dat/GTIVTime201905.dat");
-    pd.readFile("Dat/GTIVTime201905G03.dat");
-    // pd.makeSimPCSData05(spd);
-    // pd.makeSimPCSData05Iph(spd);
-    pd.makeSimPCSData05RsValue(spd);
+    // PCSData pd(gc);
+    // SimPCSData spd;
+    // // pd.readFile("Dat/GTIVTime201905.dat");
+    // pd.readFile("Dat/GTIVTime201905G03.dat");
+    // // pd.makeSimPCSData05(spd);
+    // // pd.makeSimPCSData05Iph(spd);
+    // pd.makeSimPCSData05RsValue(spd);
 
-    // stringGroupParamEstim2(gc);
+    stringGroupParamEstim2(gc);
     
     // AdaptiveModel am(gc, 1000.0, 25.0, true);
     // am.calc();
@@ -152,34 +152,31 @@ void stringGroupParamEstim2(GlobalConstants gc){
     printf("stringGroupParamEstim2\n");/////////////////////t
     StringGroup sg {gc, 1000.0, 25.0};
     sg.distSTCParams();
+    exit(0);//////////////////t
 
-    double V {0.55*20*3*14};
-    double I {sg.getI(V)};
-    printf("sg.getI(%g)=%g\n", V, I);
+    PCSData pd(gc);
+    // pd.readFileSim("Dat/GTIVTimeSim_201905_Iph_2.dat");
+    pd.readFileSim("Dat/GTIVTimeSim_Rs_Value.dat");  // Rs
 
-    // PCSData pd(gc);
-    // // pd.readFileSim("Dat/GTIVTimeSim_201905_Iph_2.dat");
-    // pd.readFileSim("Dat/GTIVTimeSim3Days.dat");  // Rs
+    double G[GlobalConstants::K], T[GlobalConstants::K];
+    double I[GlobalConstants::K], V[GlobalConstants::K];
+    std::string Time[GlobalConstants::K];
 
-    // double G[GlobalConstants::K], T[GlobalConstants::K];
-    // double I[GlobalConstants::K], V[GlobalConstants::K];
-    // std::string Time[GlobalConstants::K];
-
-    // for(int i=0; i<=pd.G.size()-gc.K; i+=gc.K){
-    //     for(int k=0; k<gc.K; k++){
-    //         G[k] = pd.G[i+k];
-    //         T[k] = pd.T[i+k];
-    //         I[k] = pd.I[i+k];
-    //         V[k] = pd.V[i+k];
-    //         Time[k] = pd.Time[i+k];
+    for(int i=0; i<=pd.G.size()-gc.K; i+=gc.K){
+        for(int k=0; k<gc.K; k++){
+            G[k] = pd.G[i+k];
+            T[k] = pd.T[i+k];
+            I[k] = pd.I[i+k];
+            V[k] = pd.V[i+k];
+            Time[k] = pd.Time[i+k];
 	    
-    //         printf("k=%d, %s G=%g, T=%g, I=%g, V=%g\n", k, Time[k].c_str(), G[k], T[k], I[k], V[k]);//////////t
-    //     }
+            printf("k=%d, %s G=%g, T=%g, I=%g, V=%g\n", k, Time[k].c_str(), G[k], T[k], I[k], V[k]);//////////t
+        }
 	
-    //     sg.paramEstim2(G, T, I, V, Time);
+        sg.paramEstim2(G, T, I, V, Time);
 	
-    //     break;////////////////////t
-    // }	
+        break;////////////////////t
+    }	
 }
 
 /**************  ******************/

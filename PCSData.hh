@@ -29,7 +29,9 @@ private:
     std::vector<double> I;
     std::vector<double> V;
     std::vector<std::string> Time;
-    
+
+    std::vector<double> RsSim;
+
     void readFile();
     void readFile(std::string fileName);
     void readFileSim(std::string fileName);
