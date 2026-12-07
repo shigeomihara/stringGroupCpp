@@ -238,7 +238,7 @@ void StringGroup::paramEstim2(double GG[], double TT[], double II[], double VV[]
     double I[GlobalConstants::K];
     for(int k=0; k < m_gc.K; k++){
         setGT(GG[k], TT[k]);
-	exit(0);//////////////////////t
+	// exit(0);//////////////////////t
         I[k] = getI(VV[k]);
 	// I[k] = getI_LM(VV[k]);
         printf("II[%d]=%g, I[%d]=%g\n", k, II[k], k, I[k]);////////////t

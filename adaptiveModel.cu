@@ -205,7 +205,7 @@ void AdaptiveModel::calcA0B0(){
 
 /******************** 2026.10.13-- ********************************/
 void AdaptiveModel::getJ(const double Rs, const double eta, double J[2], double &E){
-    double deltaRs {Rs*1.0e-4>1.0e-6? Rs*1.0e-4: 1.0e-8};
+    double deltaRs {Rs*1.0e-4>1.0e-8? Rs*1.0e-4: 1.0e-8};
     double deltaEta {eta*1.0e-4>1.0e-6? eta*1.0e-4: 1.0e-6};
 
     E = calcE(Rs, eta);
@@ -221,7 +221,7 @@ void AdaptiveModel::getJ(const double Rs, const double eta, double J[2], double 
 
 /******************* 2026.10.12-- **********************************/
 double AdaptiveModel::calcLM(){
-    std::cout << "calcLM" << std::endl;//////////////////t
+    // std::cout << "calcLM" << std::endl;//////////////////t
     printf("m_Voc=%g, m_A0=%g, m_B0=%g, m_Rs=%g, m_eta=%g\n",
            m_Voc, m_A0, m_B0, m_Rs, m_eta);////////////////t
 
@@ -306,7 +306,8 @@ double AdaptiveModel::calc(){
     double minDist;
     int minIndex = m_gc.sh.nearestSearchResult(sr, minDist);
     printf("AdaptiveModel::calc(), minIndex=%d, minDist/5=%g\n", minIndex, minDist/5.0);///////////////////t
-    
+
+    // minIndex == -1 if no searchHistory
     if(minDist==0.0){
 	m_Rs = m_gc.sh.m_vsr[minIndex].Rs;
 	m_eta = m_gc.sh.m_vsr[minIndex].eta;
@@ -321,6 +322,8 @@ double AdaptiveModel::calc(){
 	     && calcRh(m_gc.sh.m_vsr[minIndex].Rs,
 		       m_gc.sh.m_vsr[minIndex].eta) >= 0.0){
 	printf("calcLM(), \n");/////////////////////////t
+	m_Rs = m_gc.sh.m_vsr[minIndex].Rs;
+	m_eta = m_gc.sh.m_vsr[minIndex].eta;
 	Emin = calcLM();
     }else{ // mesh search
 	if(!m_gc.haveGPU){
@@ -1266,7 +1269,7 @@ double AdaptiveModel::calcE(double Rs, double eta){
     }
     
     if(std::isnan(Rh) || Rh<=0.0){
-        // printf("AdaptiveModel::calcE, std::isnan(Rh) || Rh<=0.0 ---> E=infinity, Rh=%g\n", Rh);
+        printf("AdaptiveModel::calcE, std::isnan(Rh) || Rh<=0.0 ---> E=infinity, Rh=%g\n", Rh);
 	return std::numeric_limits<double>::infinity();
     }
         
@@ -1291,7 +1294,7 @@ double AdaptiveModel::calcE(double Rs, double eta){
       
     double I0 = I01*oneXY;
     if(!std::isfinite(I0) || I0<0.0){
-        // printf("AdaptiveModel::calcE !std::isfinite(I0) || I0<0.0 ---> E=infinity\n");
+        printf("AdaptiveModel::calcE !std::isfinite(I0) || I0<0.0 ---> E=infinity\n");
 	return std::numeric_limits<double>::infinity();
     }
 
@@ -1299,7 +1302,7 @@ double AdaptiveModel::calcE(double Rs, double eta){
     double Iph = I01*XoneXY +m_Voc/Rh;
       
     if(!std::isfinite(Iph) || Iph<0.0){
-        // printf("AdaptiveModel::calcE !std::isfinite(Iph) || Iph<0.0 ---> E=infinity\n");
+        printf("AdaptiveModel::calcE !std::isfinite(Iph) || Iph<0.0 ---> E=infinity\n");
 	return std::numeric_limits<double>::infinity();
     }
 
@@ -1321,7 +1324,7 @@ double AdaptiveModel::calcE(double Rs, double eta){
     }
 	    
     if(!std::isfinite(absA)){
-        // printf("AdaptiveModel::calcE !std::isfinite(absA) ---> E=infinity\n");
+        printf("AdaptiveModel::calcE !std::isfinite(absA) ---> E=infinity\n");
         return std::numeric_limits<double>::infinity();
     }
       
@@ -1357,7 +1360,7 @@ double AdaptiveModel::calcE(double Rs, double eta){
     }
 
     if(!std::isfinite(absB)){
-        // printf("AdaptiveModel::calcE !std::isfinite(absB) ---> E=infinity\n");
+        printf("AdaptiveModel::calcE !std::isfinite(absB) ---> E=infinity\n");
         return std::numeric_limits<double>::infinity();
     }
     
