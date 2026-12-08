@@ -42,9 +42,7 @@ void StringGroup::distSTCParams(){
             printf("s=%d, l=%d\n", s, l);///////////////////////t
             Substring ss(m_gc, m_G, m_T);
             AdaptiveModel am(m_gc, m_G, m_T, false, false); // STCparamsChanged=false, doCalc=false
-	    printf("auau1\n");//////////////////t
             am.changeSTCParams(gen(), gen(), gen(), gen());
-	    printf("auau2\n");//////////////////t
             ss.addAM(am, m_gc.Ns_sub);
 	    m_vsm[s].addSS(ss, 1);
 
