@@ -35,6 +35,7 @@ private:
 
     double ELPSOsearch(double X[GlobalConstants::K], int s, int l);
     double getE(double X[GlobalConstants::K], int s, int l);
+    void amCalcGPU();
     
     double m_aG[GlobalConstants::K], m_aT[GlobalConstants::K];
     double m_aIsg[GlobalConstants::K], m_aVsg[GlobalConstants::K];
@@ -73,12 +74,9 @@ public:
     void distSTCParams();
 };
 
-// class XX {
-//     int a = 3;
-// public:
-//     XX(){ return a; }
-
-// };
-
+struct SLPair{
+    int s;
+    int l;
+};
 
 #endif

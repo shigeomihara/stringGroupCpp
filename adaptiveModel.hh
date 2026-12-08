@@ -186,7 +186,8 @@ public:
     double getVmin() const{ return m_Vmin; }
     double getImin() const{ return m_Imin; }
 
-    void changeSTCParams(double r0, double r1, double r2, double r3);
+    void changeSTCParams(double r0, double r1, double r2, double r3, bool doCalc=true);
+    double calcSR();
 };
 
 // Kernel

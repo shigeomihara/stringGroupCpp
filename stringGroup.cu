@@ -32,17 +32,21 @@ void StringGroup::distSTCParams(){
     // auto gen = std::bind(std::normal_distribution<double>{1.0, 0.005},
     //                      std::default_random_engine{});
     auto gen = std::bind(std::uniform_real_distribution<double>{1.0-m_gc.randSize, 1.0+m_gc.randSize}, std::default_random_engine{});
-    
+
+    bool doCalc;
+    if(m_gc.haveGPU==true) doCalc = false;
+    else doCalc = true;
+
     for(int s=0; s < m_gc.S; s++){
         StringModel sm(m_gc, m_G, m_T);
         addSM(sm, 1);
         // printf("m_vsm[%d] num=%d m_vsmNumSum=%d\n", s, m_vsmNum[s], m_vsmNumSum);//////////////////////
         
         for(int l=0; l < m_gc.L; l++){
-            printf("s=%d, l=%d\n", s, l);///////////////////////t
+            // printf("s=%d, l=%d\n", s, l);///////////////////////t
             Substring ss(m_gc, m_G, m_T);
             AdaptiveModel am(m_gc, m_G, m_T, false, false); // STCparamsChanged=false, doCalc=false
-            am.changeSTCParams(gen(), gen(), gen(), gen());
+            am.changeSTCParams(gen(), gen(), gen(), gen(), doCalc);
             ss.addAM(am, m_gc.Ns_sub);
 	    m_vsm[s].addSS(ss, 1);
 
@@ -50,8 +54,24 @@ void StringGroup::distSTCParams(){
 	    // exit(0);////////////////////////t
         }
     }
+
+    if(doCalc==false) amCalcGPU();
+    // refreshMaxMin();
+}
+
+/*******************************************************************************/
+void StringGroup::amCalcGPU(){
+    std::vector<SLPair> vsl;
     
-    refreshMaxMin();
+    for(int s=0; s<m_vsm.size(); s++){
+        for(int l=0; l<m_vsm[s].m_vss.size(); l++){
+            printf("amCalcGPU: s=%d, l=%d\n", s, l);///////////////////////t
+            // m_vsm[s].m_vss[l].m_vam[0].calc();  // temporary
+            double minDist = m_vsm[s].m_vss[l].m_vam[0].calcSR();
+            // calc_LM‚É•K—v‚È‚à‚Ì‚ÍH
+        }
+    }
+
 }
 
 /** Calculate stringGroup current I (A) for voltage V (V)    ************************

@@ -65,7 +65,8 @@ AdaptiveModel::AdaptiveModel(GlobalConstants gc)
 }
 
 /*********************** 2026.10.14-- ************************************/
-void AdaptiveModel::changeSTCParams(double r0, double r1, double r2, double r3){
+void AdaptiveModel::changeSTCParams(double r0, double r1, double r2, double r3,
+                                    bool doCalc){
     // printf("changeSTCParams\n");////////////////////////t
     // if((r0>1.0 && r2<1.0) || (r0<1.0 && r2>1.0)) r2 = 2.0 - r2;
     // if((r1>1.0 && r3<1.0) || (r1<1.0 && r3>1.0)) r3 = 2.0 - r3;
@@ -83,7 +84,8 @@ void AdaptiveModel::changeSTCParams(double r0, double r1, double r2, double r3){
     // setVarsSTC();
     setVars();
     calcA0B0();
-    calc();
+    
+    if(doCalc) calc();
     
     // m_Imax = getI(m_Vmin);
     // m_Vmax = getV(m_Imin);
@@ -294,7 +296,24 @@ double AdaptiveModel::calcLM(){
     //        E, m_Rs, m_eta, m_Rh, m_I0, m_Iph);/////////////////////
     return E; 
 }
-    
+
+/*********************************************************************************/
+double AdaptiveModel::calcSR(){
+    SearchResult sr {m_Isc, m_Voc, m_Imp, m_Vmp, m_Tkel, m_absA0, m_absB0};
+    double minDist;
+    int minIndex = m_gc.sh.nearestSearchResult(sr, minDist);
+
+    if(minDist==0.0){
+	m_Rs = m_gc.sh.m_vsr[minIndex].Rs;
+	m_eta = m_gc.sh.m_vsr[minIndex].eta;
+	m_Rh = m_gc.sh.m_vsr[minIndex].Rh;
+	m_I0 = m_gc.sh.m_vsr[minIndex].I0;
+	m_Iph = m_gc.sh.m_vsr[minIndex].Iph;
+    }
+
+    return minDist;
+}
+
 /** 現在のVoc, Isc, Vmp, Impに対するRs, eta, Rh, I0, Iphをメッシュサーチして設定する 
  *  入力：numThreads, numThreadsRs, numThreadsEta, Rs0, Rs1, NRs, eta0, eta1, NEta
  *  出力：Rs0, Rs1, eta0, eta1, Rs, eta, Rh, I0, Iph
@@ -310,6 +329,7 @@ double AdaptiveModel::calc(){
     int minIndex = m_gc.sh.nearestSearchResult(sr, minDist);
     // printf("AdaptiveModel::calc(), minIndex=%d, minDist/5=%g\n", minIndex, minDist/5.0);///////////////////
 
+    bool saveSearchResult {true};
     bool doMeshSearch {false};
 
     // minIndex == -1 if no searchHistory
@@ -322,7 +342,8 @@ double AdaptiveModel::calc(){
 	Emin = m_gc.sh.m_vsr[minIndex].Emin;
 	// printf("calc: haveSearchResult, minIndex=%d, Emin=%g\n",
 	//	       minIndex, Emin);//////////////////////////t
-	return Emin;
+        saveSearchResult = false;
+        
     }else if(minDist < 0.003*5.0
 	     && calcRh(m_gc.sh.m_vsr[minIndex].Rs,
 		       m_gc.sh.m_vsr[minIndex].eta) >= 0.0){
@@ -349,14 +370,16 @@ double AdaptiveModel::calc(){
 	    Emin = meshSearch();
 	}
     }
-    
-    SearchResult sr1 {m_Isc, m_Voc, m_Imp, m_Vmp, m_Tkel, m_absA0, m_absB0,
-		      m_Rs, m_eta, m_Rh, m_I0, m_Iph, Emin};
-    //    if(m_gc.sh.haveSearchResult(sr) < 0){
-    // printf("AdaptiveModel::calc(), new search Result, m_vsr.size()=%zd\n", m_gc.sh.m_vsr.size());////////////////
-    m_gc.sh.m_vsr.push_back(sr1);  // save a search result in the history
-    // }
 
+    if(saveSearchResult){
+        SearchResult sr1 {m_Isc, m_Voc, m_Imp, m_Vmp, m_Tkel, m_absA0, m_absB0,
+                          m_Rs, m_eta, m_Rh, m_I0, m_Iph, Emin};
+        //    if(m_gc.sh.haveSearchResult(sr) < 0){
+        // printf("AdaptiveModel::calc(), new search Result, m_vsr.size()=%zd\n", m_gc.sh.m_vsr.size());////////////////
+        m_gc.sh.m_vsr.push_back(sr1);  // save a search result in the history
+        // }
+    }
+    
     printf("AdaptiveModel::calc(), Emin=%g, Rs=%g, eta=%g, Rh=%g, I0=%g, Iph=%g, m_vsr.size()=%zd\n", Emin, m_Rs, m_eta, m_Rh, m_I0, m_Iph, m_gc.sh.m_vsr.size());/////////////////////t
 
     return Emin;
