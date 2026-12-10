@@ -161,6 +161,12 @@ public:
     double getI(double V) const;
 
     double getIsc() const{ return m_Isc; }
+    double getVoc() const{ return m_Voc; }
+    double getImp() const{ return m_Imp; }
+    double getVmp() const{ return m_Vmp; }
+    double getTkel() const{ return m_Tkel; }
+    double getAbsA0() const{ return m_absA0; }
+    double getAbsB0() const{ return m_absB0; }
 
     // PCSデータによるパラメータ推定用
     double calcPCS(double G[], double T[]);
@@ -187,7 +193,7 @@ public:
     double getImin() const{ return m_Imin; }
 
     void changeSTCParams(double r0, double r1, double r2, double r3, bool doCalc=true);
-    double calcSR();
+    int calcSR();
 };
 
 // Kernel

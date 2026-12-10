@@ -67,9 +67,18 @@ void StringGroup::amCalcGPU(){
         for(int l=0; l<m_vsm[s].m_vss.size(); l++){
             printf("amCalcGPU: s=%d, l=%d\n", s, l);///////////////////////t
             // m_vsm[s].m_vss[l].m_vam[0].calc();  // temporary
-            double minDist = m_vsm[s].m_vss[l].m_vam[0].calcSR();
+            // double minDist = m_vsm[s].m_vss[l].m_vam[0].calcSR();
+            int equalIndex = m_vsm[s].m_vss[l].m_vam[0].calcSR();
+	    if(equalIndex < 0){
+		SLPair sl {s, l};
+		vsl.push_back(sl);
+	    }
             // calc_LM‚É•K—v‚È‚à‚Ì‚ÍH
         }
+    }
+
+    for(int i=0; i<vsl.size(); i++){
+	printf("s=%d, l=%d\n", vsl[i].s, vsl[i].l);
     }
 
 }

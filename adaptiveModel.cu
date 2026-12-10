@@ -298,20 +298,22 @@ double AdaptiveModel::calcLM(){
 }
 
 /*********************************************************************************/
-double AdaptiveModel::calcSR(){
+int AdaptiveModel::calcSR(){
     SearchResult sr {m_Isc, m_Voc, m_Imp, m_Vmp, m_Tkel, m_absA0, m_absB0};
-    double minDist;
-    int minIndex = m_gc.sh.nearestSearchResult(sr, minDist);
+    // double minDist;
+    // int minIndex = m_gc.sh.nearestSearchResult(sr, minDist);
+    int equalIndex = m_gc.sh.haveSearchResult(sr);
 
-    if(minDist==0.0){
-	m_Rs = m_gc.sh.m_vsr[minIndex].Rs;
-	m_eta = m_gc.sh.m_vsr[minIndex].eta;
-	m_Rh = m_gc.sh.m_vsr[minIndex].Rh;
-	m_I0 = m_gc.sh.m_vsr[minIndex].I0;
-	m_Iph = m_gc.sh.m_vsr[minIndex].Iph;
+    // if(minDist==0.0){
+    if(equalIndex >= 0){
+	m_Rs = m_gc.sh.m_vsr[equalIndex].Rs;
+	m_eta = m_gc.sh.m_vsr[equalIndex].eta;
+	m_Rh = m_gc.sh.m_vsr[equalIndex].Rh;
+	m_I0 = m_gc.sh.m_vsr[equalIndex].I0;
+	m_Iph = m_gc.sh.m_vsr[equalIndex].Iph;
     }
 
-    return minDist;
+    return equalIndex;
 }
 
 /** 現在のVoc, Isc, Vmp, Impに対するRs, eta, Rh, I0, Iphをメッシュサーチして設定する 
