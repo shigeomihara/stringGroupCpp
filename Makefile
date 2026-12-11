@@ -9,7 +9,7 @@ EXT=cu
 OBJ=obj
 
 # gigaByte PC
-# OPTIONS= -ccbin "C:\Program Files (x86)\Microsoft Visual Studio\2019\Professional\VC\Tools\MSVC\14.29.30133\bin\Hostx86\x64"
+OPTIONS= -ccbin "C:\Program Files (x86)\Microsoft Visual Studio\2019\Professional\VC\Tools\MSVC\14.29.30133\bin\Hostx86\x64"
 
 #Aorus PC
 #OPTIONS= -ccbin "C:\Program Files (x86)\Microsoft Visual Studio\2019\Enterprise\VC\Tools\MSVC\14.29.30133\bin\Hostx86\x64"
@@ -17,8 +17,8 @@ OBJ=obj
 # naoki PC
 #OPTIONS= -ccbin "C:\Program Files\Microsoft Visual Studio\2022\Professional\VC\Tools\MSVC\14.44.35207\bin\Hostx86\x64" -Xcompiler "/wd 4819" -diag-suppress 221 --std c++17
 
-# MSI PC (PowerShell must be used, not Git bash)
-OPTIONS= -ccbin "C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Tools\MSVC\14.50.35717\bin\Hostx86\x64" -Xcompiler /Zc:preprocessor -Xcompiler "/wd 4819" --std c++17 -diag-suppress 221
+# # MSI PC (PowerShell must be used, not Git bash)
+# OPTIONS= -ccbin "C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Tools\MSVC\14.50.35717\bin\Hostx86\x64" -Xcompiler /Zc:preprocessor -Xcompiler "/wd 4819" --std c++17 -diag-suppress 221
 
 # # for Ubuntu
 # # 1. Do first "make cp"

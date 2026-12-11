@@ -77,6 +77,7 @@ public:
 struct SLPair{
     int s;
     int l;
+    int minIndex;
 };
 
 #endif

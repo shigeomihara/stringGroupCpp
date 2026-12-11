@@ -61,16 +61,19 @@ void StringGroup::distSTCParams(){
 
 /*******************************************************************************/
 void StringGroup::amCalcGPU(){
-    std::vector<SLPair> vsl;
+    std::vector<SLPair> vsl;  // (s,l)'s for which calcLM will be done
     
     for(int s=0; s<m_vsm.size(); s++){
         for(int l=0; l<m_vsm[s].m_vss.size(); l++){
-            printf("amCalcGPU: s=%d, l=%d\n", s, l);///////////////////////t
-            // m_vsm[s].m_vss[l].m_vam[0].calc();  // temporary
-            // double minDist = m_vsm[s].m_vss[l].m_vam[0].calcSR();
-            int equalIndex = m_vsm[s].m_vss[l].m_vam[0].calcSR();
-	    if(equalIndex < 0){
-		SLPair sl {s, l};
+            // printf("amCalcGPU: s=%d, l=%d\n", s, l);//////////////////
+            int minIndex;
+            double minDist = m_vsm[s].m_vss[l].m_vam[0].calcSR(minIndex);
+	    if(minDist > 0.0
+               && minDist < 0.003*5.0
+               // && m_vsm[s].m_vss[l].m_vam[0].calcRh(m_gc.sh.m_vsr[minIndex].Rs,
+               //                                      m_gc.sh.m_vsr[minIndex].eta) >= 0.0
+               ){
+		SLPair sl {s, l, minIndex};
 		vsl.push_back(sl);
 	    }
             // calc_LMÇ…ïKóvÇ»Ç‡ÇÃÇÕÅH
@@ -78,7 +81,7 @@ void StringGroup::amCalcGPU(){
     }
 
     for(int i=0; i<vsl.size(); i++){
-	printf("s=%d, l=%d\n", vsl[i].s, vsl[i].l);
+	printf("vsl: s=%d, l=%d, minIndex=%d\n", vsl[i].s, vsl[i].l, vsl[i].minIndex);
     }
 
 }

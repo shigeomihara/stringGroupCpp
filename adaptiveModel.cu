@@ -83,9 +83,11 @@ void AdaptiveModel::changeSTCParams(double r0, double r1, double r2, double r3,
 
     // setVarsSTC();
     setVars();
-    calcA0B0();
     
-    if(doCalc) calc();
+    if(doCalc){
+        calcA0B0();
+        calc();
+    }
     
     // m_Imax = getI(m_Vmin);
     // m_Vmax = getV(m_Imin);
@@ -298,22 +300,20 @@ double AdaptiveModel::calcLM(){
 }
 
 /*********************************************************************************/
-int AdaptiveModel::calcSR(){
+double AdaptiveModel::calcSR(int &minIndex){
     SearchResult sr {m_Isc, m_Voc, m_Imp, m_Vmp, m_Tkel, m_absA0, m_absB0};
-    // double minDist;
-    // int minIndex = m_gc.sh.nearestSearchResult(sr, minDist);
-    int equalIndex = m_gc.sh.haveSearchResult(sr);
+    double minDist;
+    minIndex = m_gc.sh.nearestSearchResult(sr, minDist);
 
-    // if(minDist==0.0){
-    if(equalIndex >= 0){
-	m_Rs = m_gc.sh.m_vsr[equalIndex].Rs;
-	m_eta = m_gc.sh.m_vsr[equalIndex].eta;
-	m_Rh = m_gc.sh.m_vsr[equalIndex].Rh;
-	m_I0 = m_gc.sh.m_vsr[equalIndex].I0;
-	m_Iph = m_gc.sh.m_vsr[equalIndex].Iph;
+    if(minDist==0.0){
+	m_Rs = m_gc.sh.m_vsr[minIndex].Rs;
+	m_eta = m_gc.sh.m_vsr[minIndex].eta;
+	m_Rh = m_gc.sh.m_vsr[minIndex].Rh;
+	m_I0 = m_gc.sh.m_vsr[minIndex].I0;
+	m_Iph = m_gc.sh.m_vsr[minIndex].Iph;
     }
 
-    return equalIndex;
+    return minDist;
 }
 
 /** 現在のVoc, Isc, Vmp, Impに対するRs, eta, Rh, I0, Iphをメッシュサーチして設定する 
@@ -347,8 +347,9 @@ double AdaptiveModel::calc(){
         saveSearchResult = false;
         
     }else if(minDist < 0.003*5.0
-	     && calcRh(m_gc.sh.m_vsr[minIndex].Rs,
-		       m_gc.sh.m_vsr[minIndex].eta) >= 0.0){
+	     // && calcRh(m_gc.sh.m_vsr[minIndex].Rs,
+	     //           m_gc.sh.m_vsr[minIndex].eta) >= 0.0
+             ){
 	printf("calcLM(), ");/////////////////////////t
 	m_Rs = m_gc.sh.m_vsr[minIndex].Rs;
 	m_eta = m_gc.sh.m_vsr[minIndex].eta;
@@ -1311,7 +1312,7 @@ double AdaptiveModel::calcE(double Rs, double eta){
     }
     
     if(std::isnan(Rh) || Rh<=0.0){
-        printf("AdaptiveModel::calcE, std::isnan(Rh) || Rh<=0.0 ---> E=infinity, Rh=%g\n", Rh);
+        printf("AdaptiveModel::calcE, std::isnan(Rh) || Rh<=0.0 ---> not apply E=infinity, Rh=%g\n", Rh);
 	// return std::numeric_limits<double>::infinity();
     }
         

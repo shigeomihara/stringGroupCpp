@@ -193,7 +193,7 @@ public:
     double getImin() const{ return m_Imin; }
 
     void changeSTCParams(double r0, double r1, double r2, double r3, bool doCalc=true);
-    int calcSR();
+    double calcSR(int &minIndex);
 };
 
 // Kernel
