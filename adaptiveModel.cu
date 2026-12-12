@@ -65,11 +65,13 @@ AdaptiveModel::AdaptiveModel(GlobalConstants gc)
 }
 
 /*********************** 2026.10.14-- ************************************/
-void AdaptiveModel::changeSTCParams(double r0, double r1, double r2, double r3,
-                                    bool doCalc){
+void AdaptiveModel::changeSTCParams(double rg, double rt, double r0, double r1,
+				    double r2, double r3, bool doCalc){
     // printf("changeSTCParams\n");////////////////////////t
     // if((r0>1.0 && r2<1.0) || (r0<1.0 && r2>1.0)) r2 = 2.0 - r2;
     // if((r1>1.0 && r3<1.0) || (r1<1.0 && r3>1.0)) r3 = 2.0 - r3;
+    m_g *= rg;
+    m_t += 25.0*(rt-1.0);
     m_IscSTC *= r0;
     m_VocSTC *= r1;
     // m_ImpSTC *= r2;
@@ -83,11 +85,9 @@ void AdaptiveModel::changeSTCParams(double r0, double r1, double r2, double r3,
 
     // setVarsSTC();
     setVars();
+    calcA0B0();
     
-    if(doCalc){
-        calcA0B0();
-        calc();
-    }
+    if(doCalc) calc();
     
     // m_Imax = getI(m_Vmin);
     // m_Vmax = getV(m_Imin);
@@ -209,8 +209,8 @@ void AdaptiveModel::calcA0B0(){
 
 /******************** 2026.10.13-- ********************************/
 void AdaptiveModel::getJ(const double Rs, const double eta, double J[2], double &E){
-    double deltaRs {Rs*1.0e-4>1.0e-8? Rs*1.0e-4: 1.0e-8};
-    double deltaEta {eta*1.0e-4>1.0e-6? eta*1.0e-4: 1.0e-6};
+    double deltaRs {Rs>1.0e-4? Rs*1.0e-4: 1.0e-8};
+    double deltaEta {eta>1.0e-2? eta*1.0e-4: 1.0e-6};
 
     E = calcE(Rs, eta);
     // printf("Rs+deltaRs=%g, calcE(Rs+deltaRs, eta)=%g\n", Rs+deltaRs, calcE(Rs+deltaRs, eta));
@@ -1497,11 +1497,32 @@ FiveParams AdaptiveModel::get5params() const{
     
     return fiveParams;
 }
-    
-/**    *******************************************************************************/
+
+/******************************************************************/
+void AdaptiveModel::getArgsForCalcLM(ArgsForCalcLM &afcLM) const{
+    afcLM.Rs = m_Rs;
+    afcLM.eta = m_eta;
+    afcLM.Voc = m_Voc;
+    afcLM.Isc = m_Isc;
+    afcLM.Vmp = m_Vmp;
+    afcLM.Imp = m_Imp;
+    afcLM.Tkel = m_Tkel;
+    afcLM.NsVt = m_NsVt;
+    afcLM.W01 = m_W01;
+    afcLM.W02 = m_W02;
+    afcLM.absA0 = m_absA0;
+    afcLM.absB0 = m_absB0;
+}
+
+/**    ******************************************************************/
 void FiveParams::print() const{
     for(int k=0; k<GlobalConstants::K; k++){
 	printf("k=%d: Rs=%g, eta=%g, Rh=%g, I0=%g, Iph=%g\n", k, aRs[k], aEta[k], aRh[k],
 	       aI0[k], aIph[k]);
     }
+}
+
+/**    ******************************************************************/
+void ArgsForCalcLM::print() const{
+    printf("Rs=%g, eta=%g, Voc=%g, Isc=%g, Vmp=%g, Imp=%g, Tkel=%g, NsVt=%g, W01=%g, W02=%g, absA0=%g, absB0=%g\n", Rs, eta, Voc, Isc, Vmp, Imp, Tkel, NsVt, W01, W02, absA0, absB0);
 }

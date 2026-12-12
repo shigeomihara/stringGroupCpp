@@ -27,6 +27,7 @@ void stringGroupParamEstim2(GlobalConstants gc);
 /*****************************   ***************************************/
 int main(void){
     bool haveGPU {false};
+    // bool haveGPU {true};  /////////////////////////////tmp!!!
     
 #if !defined(UBUNTU)
     // GPU information

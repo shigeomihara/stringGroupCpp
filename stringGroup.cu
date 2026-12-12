@@ -33,9 +33,10 @@ void StringGroup::distSTCParams(){
     //                      std::default_random_engine{});
     auto gen = std::bind(std::uniform_real_distribution<double>{1.0-m_gc.randSize, 1.0+m_gc.randSize}, std::default_random_engine{});
 
-    bool doCalc;
-    if(m_gc.haveGPU==true) doCalc = false;
-    else doCalc = true;
+    // bool doCalc;
+    // if(m_gc.haveGPU==true) doCalc = false;
+    // // else doCalc = true;
+    // else doCalc = false; ///////////////////////////t
 
     for(int s=0; s < m_gc.S; s++){
         StringModel sm(m_gc, m_G, m_T);
@@ -46,7 +47,8 @@ void StringGroup::distSTCParams(){
             // printf("s=%d, l=%d\n", s, l);///////////////////////t
             Substring ss(m_gc, m_G, m_T);
             AdaptiveModel am(m_gc, m_G, m_T, false, false); // STCparamsChanged=false, doCalc=false
-            am.changeSTCParams(gen(), gen(), gen(), gen(), doCalc);
+            am.changeSTCParams(gen(), gen(), gen(), gen(), gen(), gen(),
+			       !(m_gc.haveGPU));
             ss.addAM(am, m_gc.Ns_sub);
 	    m_vsm[s].addSS(ss, 1);
 
@@ -55,13 +57,14 @@ void StringGroup::distSTCParams(){
         }
     }
 
-    if(doCalc==false) amCalcGPU();
+    if(m_gc.haveGPU) amCalcGPU();
     // refreshMaxMin();
 }
 
 /*******************************************************************************/
 void StringGroup::amCalcGPU(){
     std::vector<SLPair> vsl;  // (s,l)'s for which calcLM will be done
+    std::vector<ArgsForCalcLM> vafcLM;
     
     for(int s=0; s<m_vsm.size(); s++){
         for(int l=0; l<m_vsm[s].m_vss.size(); l++){
@@ -75,15 +78,33 @@ void StringGroup::amCalcGPU(){
                ){
 		SLPair sl {s, l, minIndex};
 		vsl.push_back(sl);
+		
+		ArgsForCalcLM afcLM;
+		m_vsm[s].m_vss[l].m_vam[0].getArgsForCalcLM(afcLM);
+		afcLM.Rs = m_gc.sh.m_vsr[minIndex].Rs;
+		afcLM.eta = m_gc.sh.m_vsr[minIndex].eta;
+		vafcLM.push_back(afcLM);
 	    }
             // calc_LM‚É•K—v‚È‚à‚Ì‚ÍH
         }
     }
 
-    for(int i=0; i<vsl.size(); i++){
-	printf("vsl: s=%d, l=%d, minIndex=%d\n", vsl[i].s, vsl[i].l, vsl[i].minIndex);
-    }
+    // for(int i=0; i<vsl.size(); i++){
+    // 	printf("vsl: s=%d, l=%d, minIndex=%d\n", vsl[i].s, vsl[i].l, vsl[i].minIndex);
+    // }
+    // for(int i=0; i<10; i++){
+    // 	printf("i=%d ", i);
+    // 	vafcLM[i].print();
+    // }
 
+    int numBlocks {static_cast<int>(vsl.size())/1024 +1};
+    printf("numBlocks=%d, vsl.size()=%d\n", numBlocks, static_cast<int>(vsl.size()));/////////////t
+#if !defined(UBUNTU)
+    dim3 threadsPerBlock(N, N);
+
+#endif
+
+    
 }
 
 /** Calculate stringGroup current I (A) for voltage V (V)    ************************
