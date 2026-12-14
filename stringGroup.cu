@@ -92,20 +92,149 @@ void StringGroup::amCalcGPU(){
     // for(int i=0; i<vsl.size(); i++){
     // 	printf("vsl: s=%d, l=%d, minIndex=%d\n", vsl[i].s, vsl[i].l, vsl[i].minIndex);
     // }
-    // for(int i=0; i<10; i++){
-    // 	printf("i=%d ", i);
-    // 	vafcLM[i].print();
-    // }
+    for(int i=0; i<10; i++){
+	printf("i=%d ", i);
+	vafcLM[i].print();
+    }
 
-    int numBlocks {static_cast<int>(vsl.size())/1024 +1};
-    printf("numBlocks=%d, vsl.size()=%d\n", numBlocks, static_cast<int>(vsl.size()));/////////////t
-#if !defined(UBUNTU)
-    dim3 threadsPerBlock(N, N);
+    int numThreads {static_cast<int>(vsl.size())};
+    int threadsPerBlock {256};
+    int blocksPerGrid {numThreads/threadsPerBlock +1};
+    printf("blocksPerGrid=%d, vsl.size()=numThreads=%d\n", blocksPerGrid, numThreads);/////////////t
 
-#endif
+    size_t size {numThreads*sizeof(double)};
+    double *h_Rs = (double *)malloc(size);
+    double *h_eta = (double *)malloc(size);
+    double *h_Voc = (double *)malloc(size);
+    double *h_Isc = (double *)malloc(size);
+    double *h_Vmp = (double *)malloc(size);
+    double *h_Imp = (double *)malloc(size);
+    double *h_Tkel = (double *)malloc(size);
+    double *h_NsVt = (double *)malloc(size);
+    double *h_W01 = (double *)malloc(size);
+    double *h_W02 = (double *)malloc(size);
+    double *h_absA0 = (double *)malloc(size);
+    double *h_absB0 = (double *)malloc(size);
 
+    for(int i=0; i<numThreads; i++) h_Rs[i] = vafcLM[i].Rs;
+    for(int i=0; i<numThreads; i++) h_eta[i] = vafcLM[i].eta;
+    for(int i=0; i<numThreads; i++) h_Voc[i] = vafcLM[i].Voc;
+    for(int i=0; i<numThreads; i++) h_Isc[i] = vafcLM[i].Isc;
+    for(int i=0; i<numThreads; i++) h_Vmp[i] = vafcLM[i].Vmp;
+    for(int i=0; i<numThreads; i++) h_Imp[i] = vafcLM[i].Imp;
+    for(int i=0; i<numThreads; i++) h_Tkel[i] = vafcLM[i].Tkel;
+    for(int i=0; i<numThreads; i++) h_NsVt[i] = vafcLM[i].NsVt;
+    for(int i=0; i<numThreads; i++) h_W01[i] = vafcLM[i].W01;
+    for(int i=0; i<numThreads; i++) h_W02[i] = vafcLM[i].W02;
+    for(int i=0; i<numThreads; i++) h_absA0[i] = vafcLM[i].absA0;
+    for(int i=0; i<numThreads; i++) h_absB0[i] = vafcLM[i].absB0;
+
+    double *d_Rs;
+    double *d_eta;
+    double *d_Voc;
+    double *d_Isc;
+    double *d_Vmp;
+    double *d_Imp;
+    double *d_Tkel;
+    double *d_NsVt;
+    double *d_W01;
+    double *d_W02;
+    double *d_absA0;
+    double *d_absB0;
     
+#if !defined(UBUNTU)
+    cudaMalloc(&d_Rs, size);
+    cudaMalloc(&d_eta, size);
+    cudaMalloc(&d_Voc, size);
+    cudaMalloc(&d_Isc, size);
+    cudaMalloc(&d_Vmp, size);
+    cudaMalloc(&d_Imp, size);
+    cudaMalloc(&d_Tkel, size);
+    cudaMalloc(&d_NsVt, size);
+    cudaMalloc(&d_W01, size);
+    cudaMalloc(&d_W02, size);
+    cudaMalloc(&d_absA0, size);
+    cudaMalloc(&d_absB0, size);
+
+    cudaMemcpy(d_Rs, h_Rs, size, cudaMemcpyHostToDevice);
+    cudaMemcpy(d_eta, h_eta, size, cudaMemcpyHostToDevice);
+    cudaMemcpy(d_Voc, h_Voc, size, cudaMemcpyHostToDevice);
+    cudaMemcpy(d_Isc, h_Isc, size, cudaMemcpyHostToDevice);
+    cudaMemcpy(d_Vmp, h_Vmp, size, cudaMemcpyHostToDevice);
+    cudaMemcpy(d_Imp, h_Imp, size, cudaMemcpyHostToDevice);
+    cudaMemcpy(d_Tkel, h_Tkel, size, cudaMemcpyHostToDevice);
+    cudaMemcpy(d_NsVt, h_NsVt, size, cudaMemcpyHostToDevice);
+    cudaMemcpy(d_W01, h_W01, size, cudaMemcpyHostToDevice);
+    cudaMemcpy(d_W02, h_W02, size, cudaMemcpyHostToDevice);
+    cudaMemcpy(d_absA0, h_absA0, size, cudaMemcpyHostToDevice);
+    cudaMemcpy(d_absB0, h_absB0, size, cudaMemcpyHostToDevice);
+
+    CalcLM_GPU<<<blocksPerGrid, threadsPerBlock>>>
+        (d_Rs, d_eta, d_Voc, d_Isc, d_Vmp, d_Imp, d_Tkel, d_NsVt, d_W01, d_W02,
+         d_absA0, d_absB0, numThreads);
+
+    cudaFree(d_Rs);
+    cudaFree(d_eta);
+    cudaFree(d_Voc);
+    cudaFree(d_Isc);
+    cudaFree(d_Vmp);
+    cudaFree(d_Imp);
+    cudaFree(d_Tkel);
+    cudaFree(d_NsVt);
+    cudaFree(d_W01);
+    cudaFree(d_W02);
+    cudaFree(d_absA0);
+    cudaFree(d_absB0);
+#endif
+    
+    free(h_Rs);
+    free(h_eta);
+    free(h_Voc);
+    free(h_Isc);
+    free(h_Vmp);
+    free(h_Imp);
+    free(h_Tkel);
+    free(h_NsVt);
+    free(h_W01);
+    free(h_W02);
+    free(h_absA0);
+    free(h_absB0);
 }
+
+#if !defined(UBUNTU)
+/************************************************************************/
+__global__ void CalcLM_GPU(double *d_Rs, double *d_eta, double *d_Voc, double *d_Isc,
+                           double *d_Vmp, double *d_Imp, double *d_Tkel, double *d_NsVt,
+                           double *d_W01, double *d_W02, double *d_absA0, double *d_absB0,
+                           int numThreads){
+    int i = blockDim.x * blockIdx.x + threadIdx.x;
+    if(i >= numThreads) return;
+
+    double Rs = d_Rs[i];
+    double eta = d_eta[i];
+    double Voc = d_Voc[i];
+    double Isc = d_Isc[i];
+    double Vmp = d_Vmp[i];
+    double Imp = d_Imp[i];
+    double Tkel = d_Tkel[i];
+    double NsVt = d_NsVt[i];
+    double W01 = d_W01[i];
+    double W02 = d_W02[i];
+    double absA0 = d_absA0[i];
+    double absB0 = d_absB0[i];
+
+    double E = 0.0;
+    CalcE_GPU(Rs, eta, Voc, Isc, Vmp, Imp, Tkel, NsVt, W01, W02, absA0, absB0, E);
+}
+
+/************************************************************************/
+__global__ void CalcE_GPU(double Rs, double eta, double Voc, double Isc,
+                          double Vmp, double Imp, double Tkel, double NsVt,
+                          double W01, double W02, double absA0, double absB0,
+                          double E){
+
+}
+#endif
 
 /** Calculate stringGroup current I (A) for voltage V (V)    ************************
  *  ì¸óÕÅF m_Vmin, m_Vmax, m_Ib0sg, m_vsm

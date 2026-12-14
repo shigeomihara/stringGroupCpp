@@ -80,4 +80,15 @@ struct SLPair{
     int minIndex;
 };
 
+#if !defined(UBUNTU)
+__global__ void CalcLM_GPU(double *d_Rs, double *d_eta, double *d_Voc, double *d_Isc,
+                           double *d_Vmp, double *d_Imp, double *d_Tkel, double *d_NsVt,
+                           double *d_W01, double *d_W02, double *d_absA0, double *d_absB0,
+                           int numThreads);
+
+__global__ void CalcE_GPU(double Rs, double eta, double Voc, double Isc,
+                          double Vmp, double Imp, double Tkel, double NsVt,
+                          double W01, double W02, double absA0, double absB0,
+                          double E);
+#endif
 #endif
