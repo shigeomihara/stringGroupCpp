@@ -10,6 +10,7 @@
 #include <random>
 #include <string>
 #include <functional>  // for bind()
+#include <cmath> // for INFINITY
 
 /** Constructor     *****************************************************************
  * GG (W/m^2), TT (degC)     *******************************************************/
@@ -42,13 +43,16 @@ void StringGroup::distSTCParams(){
         StringModel sm(m_gc, m_G, m_T);
         addSM(sm, 1);
         // printf("m_vsm[%d] num=%d m_vsmNumSum=%d\n", s, m_vsmNum[s], m_vsmNumSum);//////////////////////
-        
+
         for(int l=0; l < m_gc.L; l++){
             // printf("s=%d, l=%d\n", s, l);///////////////////////t
             Substring ss(m_gc, m_G, m_T);
             AdaptiveModel am(m_gc, m_G, m_T, false, false); // STCparamsChanged=false, doCalc=false
             am.changeSTCParams(gen(), gen(), gen(), gen(), gen(), gen(),
 			       !(m_gc.haveGPU));
+            printf("l=%d\n", l);////////////////////t
+            am.calc();////////////////////t
+            if(l>10) exit(0);/////////////////////t
             ss.addAM(am, m_gc.Ns_sub);
 	    m_vsm[s].addSS(ss, 1);
 
@@ -65,7 +69,8 @@ void StringGroup::distSTCParams(){
 void StringGroup::amCalcGPU(){
     std::vector<SLPair> vsl;  // (s,l)'s for which calcLM will be done
     std::vector<ArgsForCalcLM> vafcLM;
-    
+
+    // int count {0};//////////////////
     for(int s=0; s<m_vsm.size(); s++){
         for(int l=0; l<m_vsm[s].m_vss.size(); l++){
             // printf("amCalcGPU: s=%d, l=%d\n", s, l);//////////////////
@@ -85,16 +90,15 @@ void StringGroup::amCalcGPU(){
 		afcLM.eta = m_gc.sh.m_vsr[minIndex].eta;
 		vafcLM.push_back(afcLM);
 	    }
-            // calc_LMに必要なものは？
         }
     }
 
     // for(int i=0; i<vsl.size(); i++){
     // 	printf("vsl: s=%d, l=%d, minIndex=%d\n", vsl[i].s, vsl[i].l, vsl[i].minIndex);
     // }
-    for(int i=0; i<10; i++){
-	printf("i=%d ", i);
-	vafcLM[i].print();
+    for(int i=0; i<10; i++){/////////////////////t
+        printf("i=%d ", i);
+        vafcLM[i].print();
     }
 
     int numThreads {static_cast<int>(vsl.size())};
@@ -115,20 +119,32 @@ void StringGroup::amCalcGPU(){
     double *h_W02 = (double *)malloc(size);
     double *h_absA0 = (double *)malloc(size);
     double *h_absB0 = (double *)malloc(size);
+    double *h_E = (double *)malloc(size);/////////////////////////t
 
-    for(int i=0; i<numThreads; i++) h_Rs[i] = vafcLM[i].Rs;
-    for(int i=0; i<numThreads; i++) h_eta[i] = vafcLM[i].eta;
-    for(int i=0; i<numThreads; i++) h_Voc[i] = vafcLM[i].Voc;
-    for(int i=0; i<numThreads; i++) h_Isc[i] = vafcLM[i].Isc;
-    for(int i=0; i<numThreads; i++) h_Vmp[i] = vafcLM[i].Vmp;
-    for(int i=0; i<numThreads; i++) h_Imp[i] = vafcLM[i].Imp;
-    for(int i=0; i<numThreads; i++) h_Tkel[i] = vafcLM[i].Tkel;
-    for(int i=0; i<numThreads; i++) h_NsVt[i] = vafcLM[i].NsVt;
-    for(int i=0; i<numThreads; i++) h_W01[i] = vafcLM[i].W01;
-    for(int i=0; i<numThreads; i++) h_W02[i] = vafcLM[i].W02;
-    for(int i=0; i<numThreads; i++) h_absA0[i] = vafcLM[i].absA0;
-    for(int i=0; i<numThreads; i++) h_absB0[i] = vafcLM[i].absB0;
+    for(int i=0; i<numThreads; i++){
+        h_Rs[i] = vafcLM[i].Rs;
+        h_eta[i] = vafcLM[i].eta;
+        h_Voc[i] = vafcLM[i].Voc;
+        h_Isc[i] = vafcLM[i].Isc;
+        h_Vmp[i] = vafcLM[i].Vmp;
+        h_Imp[i] = vafcLM[i].Imp;
+        h_Tkel[i] = vafcLM[i].Tkel;
+        h_NsVt[i] = vafcLM[i].NsVt;
+        h_W01[i] = vafcLM[i].W01;
+        h_W02[i] = vafcLM[i].W02;
+        h_absA0[i] = vafcLM[i].absA0;
+        h_absB0[i] = vafcLM[i].absB0;
+    }
 
+    for(int idx=0; idx<30; idx++){//////////////////////////t
+        CalcLM_NoGPU(idx,
+                     h_Rs, h_eta, h_Voc, h_Isc, h_Vmp, h_Imp, h_Tkel, h_NsVt, h_W01, h_W02,
+                     h_absA0, h_absB0, numThreads, m_gc.alphaSc, m_gc.betaOc, m_gc.gammaMp,
+                     m_vsm[0].m_vss[0].m_vam[0].getEtad(), h_E);
+        printf("idx=%d, Rs=%g, eta=%g, E=%g\n", idx, h_Rs[idx], h_eta[idx], h_E[idx]);
+    }
+    exit(0);//////////////////
+    
     double *d_Rs;
     double *d_eta;
     double *d_Voc;
@@ -141,6 +157,7 @@ void StringGroup::amCalcGPU(){
     double *d_W02;
     double *d_absA0;
     double *d_absB0;
+    double *d_E;
     
 #if !defined(UBUNTU)
     cudaMalloc(&d_Rs, size);
@@ -155,6 +172,7 @@ void StringGroup::amCalcGPU(){
     cudaMalloc(&d_W02, size);
     cudaMalloc(&d_absA0, size);
     cudaMalloc(&d_absB0, size);
+    cudaMalloc(&d_E, size);
 
     cudaMemcpy(d_Rs, h_Rs, size, cudaMemcpyHostToDevice);
     cudaMemcpy(d_eta, h_eta, size, cudaMemcpyHostToDevice);
@@ -171,8 +189,16 @@ void StringGroup::amCalcGPU(){
 
     CalcLM_GPU<<<blocksPerGrid, threadsPerBlock>>>
         (d_Rs, d_eta, d_Voc, d_Isc, d_Vmp, d_Imp, d_Tkel, d_NsVt, d_W01, d_W02,
-         d_absA0, d_absB0, numThreads);
+         d_absA0, d_absB0, numThreads, m_gc.alphaSc, m_gc.betaOc, m_gc.gammaMp,
+         m_vsm[0].m_vss[0].m_vam[0].getEtad(), d_E);
 
+    cudaMemcpy(h_Rs, d_Rs, size, cudaMemcpyDeviceToHost);
+    cudaMemcpy(h_eta, d_eta, size, cudaMemcpyDeviceToHost);
+    cudaMemcpy(h_E, d_E, size, cudaMemcpyDeviceToHost);
+    for(int i=0; i<30; i++){////////////////t
+        printf("E[%d]=%g, Rs=%g, eta=%g\n", i, h_E[i], h_Rs[i], h_eta[i]);
+    }
+    
     cudaFree(d_Rs);
     cudaFree(d_eta);
     cudaFree(d_Voc);
@@ -185,6 +211,7 @@ void StringGroup::amCalcGPU(){
     cudaFree(d_W02);
     cudaFree(d_absA0);
     cudaFree(d_absB0);
+    cudaFree(d_E);
 #endif
     
     free(h_Rs);
@@ -199,6 +226,7 @@ void StringGroup::amCalcGPU(){
     free(h_W02);
     free(h_absA0);
     free(h_absB0);
+    free(h_E);
 }
 
 #if !defined(UBUNTU)
@@ -206,35 +234,445 @@ void StringGroup::amCalcGPU(){
 __global__ void CalcLM_GPU(double *d_Rs, double *d_eta, double *d_Voc, double *d_Isc,
                            double *d_Vmp, double *d_Imp, double *d_Tkel, double *d_NsVt,
                            double *d_W01, double *d_W02, double *d_absA0, double *d_absB0,
-                           int numThreads){
-    int i = blockDim.x * blockIdx.x + threadIdx.x;
-    if(i >= numThreads) return;
+                           int numThreads, double alphaSc, double betaOc, double gammaMp,
+                           double etad, double *d_E){
+    int idx = blockDim.x * blockIdx.x + threadIdx.x;
+    if(idx >= numThreads) return;
 
-    double Rs = d_Rs[i];
-    double eta = d_eta[i];
-    double Voc = d_Voc[i];
-    double Isc = d_Isc[i];
-    double Vmp = d_Vmp[i];
-    double Imp = d_Imp[i];
-    double Tkel = d_Tkel[i];
-    double NsVt = d_NsVt[i];
-    double W01 = d_W01[i];
-    double W02 = d_W02[i];
-    double absA0 = d_absA0[i];
-    double absB0 = d_absB0[i];
+    double Rs = d_Rs[idx];
+    double eta = d_eta[idx];
+    double Voc = d_Voc[idx];
+    double Isc = d_Isc[idx];
+    double Vmp = d_Vmp[idx];
+    double Imp = d_Imp[idx];
+    double Tkel = d_Tkel[idx];
+    double NsVt = d_NsVt[idx];
+    double W01 = d_W01[idx];
+    double W02 = d_W02[idx];
+    double absA0 = d_absA0[idx];
+    double absB0 = d_absB0[idx];
 
-    double E = 0.0;
-    CalcE_GPU(Rs, eta, Voc, Isc, Vmp, Imp, Tkel, NsVt, W01, W02, absA0, absB0, E);
+    double deltaRs {Rs>1.0e-4? Rs*1.0e-4: 1.0e-8};
+    double deltaEta {eta>1.0e-2? eta*1.0e-4: 1.0e-6};
+
+    double E = CalcE_GPU(Rs, eta, Voc, Isc, Vmp, Imp, Tkel, NsVt, W01, W02,
+                         absA0, absB0, alphaSc, betaOc, gammaMp, etad);
+
+    double J[2];
+    J[0] = (CalcE_GPU(Rs+deltaRs, eta, Voc, Isc, Vmp, Imp, Tkel, NsVt, W01, W02,
+                      absA0, absB0, alphaSc, betaOc, gammaMp, etad) - E)/deltaRs; 
+    J[1] = (CalcE_GPU(Rs, eta+deltaEta, Voc, Isc, Vmp, Imp, Tkel, NsVt, W01, W02,
+                      absA0, absB0, alphaSc, betaOc, gammaMp, etad) - E)/deltaEta; 
+
+    double lambda {(J[0]*J[0]+J[1]*J[1])*0.5e-3};
+
+    bool first {true};
+    
+    while(true){
+        if(!first){
+            deltaRs = (Rs>1.0e-4? Rs*1.0e-4: 1.0e-8);
+            deltaEta = (eta>1.0e-2? eta*1.0e-4: 1.0e-6);
+
+            E = CalcE_GPU(Rs, eta, Voc, Isc, Vmp, Imp, Tkel, NsVt, W01, W02,
+                          absA0, absB0, alphaSc, betaOc, gammaMp, etad);
+
+            J[0] = (CalcE_GPU(Rs+deltaRs, eta, Voc, Isc, Vmp, Imp, Tkel, NsVt, W01, W02,
+                              absA0, absB0, alphaSc, betaOc, gammaMp, etad) - E)/deltaRs; 
+            J[1] = (CalcE_GPU(Rs, eta+deltaEta, Voc, Isc, Vmp, Imp, Tkel, NsVt, W01, W02,
+                              absA0, absB0, alphaSc, betaOc, gammaMp, etad) - E)/deltaEta; 
+        }
+
+        double Delta[2];
+        while(true){
+            double a[4];
+            a[0] = J[0]*J[0] + lambda;
+            a[1] = J[0]*J[1];
+            a[2] = a[1];
+            a[3] = J[1]*J[1] + lambda;
+            
+            double b[2];
+            b[0] = -J[0]*E;
+            b[1] = -J[1]*E;
+
+            double det {a[0]*a[3]-a[1]*a[2]};
+            Delta[0] = (b[0]*a[3]-b[1]*a[1])/det;
+            Delta[1] = (b[1]*a[0]-b[0]*a[2])/det;
+
+            double RsTmp {Rs+Delta[0]};
+            double etaTmp {eta+Delta[1]};
+            if(RsTmp >= 0.0 && etaTmp > 0.0
+               && CalcE_GPU(RsTmp, etaTmp, Voc, Isc, Vmp, Imp, Tkel, NsVt, W01, W02,
+                            absA0, absB0, alphaSc, betaOc, gammaMp, etad) < E
+               ){
+                lambda *= 0.1;
+                break;
+            }else{
+                lambda *= 10.0;
+                if(lambda >= DBL_MAX/1000.0){
+                    d_E[idx] = INFINITY;
+                    return;
+                }
+            }
+        }
+
+        Rs += Delta[0];
+        eta += Delta[1];
+
+        if(Delta[0]*Delta[0]+Delta[1]*Delta[1] < 1.0e-5*(Rs*Rs+eta*eta)){
+            break;
+        }
+        
+        first = false;
+    }
+
+    d_Rs[idx] = Rs;
+    d_eta[idx] = eta;
+    d_E[idx] = CalcE_GPU(Rs, eta, Voc, Isc, Vmp, Imp, Tkel, NsVt, W01, W02,
+                         absA0, absB0, alphaSc, betaOc, gammaMp, etad);
+}
+ 
+/************************************************************************/
+__device__ double CalcE_GPU(double Rs, double eta, double Voc, double Isc,
+                            double Vmp, double Imp, double Tkel, double NsVt,
+                            double W01, double W02, double absA0, double absB0,
+                            double alphaSc, double betaOc, double gammaMp,
+                            double etad){
+    double TInv = 1.0/Tkel;
+    
+    double VocMiVmp = Voc-Vmp;
+    double IscMiImp = Isc-Imp;
+  
+    double RsIsc = Rs*Isc;
+    double RsImp = Rs*Imp;
+    double VmpPluRsImp = Vmp +RsImp;
+    double RsImpMiVmp = RsImp-Vmp;
+    
+    double etaNsVt = eta*NsVt;
+    double x =Voc/etaNsVt, y=RsIsc/etaNsVt, z=VmpPluRsImp/etaNsVt;
+    
+    if(x==y) return INFINITY;
+
+    double Rh;
+    double ZpXY = NAN;
+    double eyx, ezx, exy, ezy, exz, eyz;
+
+    if(x>=y && x>=z){
+	eyx = std::exp(y-x);
+	ezx = std::exp(z-x);
+	Rh = ( ( Vmp +VocMiVmp*eyx -Voc*ezx )
+	       / ( IscMiImp +Imp*eyx -Isc*ezx ) ) - Rs;
+	ZpXY = ezx/(1.0-eyx);
+    }else if(y >= z){
+	exy = std::exp(x-y);
+	ezy = std::exp(z-y);
+	Rh = ( ( Vmp*exy +VocMiVmp -Voc*ezy )
+	       / ( IscMiImp*exy +Imp -Isc*ezy ) ) - Rs;
+	ZpXY = ezy/(exy-1.0);
+    }else{
+	exz = std::exp(x-z);
+	eyz = std::exp(y-z);
+	Rh = ( ( Vmp*exz +VocMiVmp*eyz -Voc )
+	       / ( IscMiImp*exz +Imp*eyz -Isc ) ) - Rs;
+    }
+
+    // Rh==NAN, <0.0 is allowed.
+    
+    double I01 = ( (Rh+Rs)*Isc -Voc )/Rh;
+      
+    double oneXY, XoneXY, XpXY;
+    if(x>=y){
+	double eyx1 = std::exp(y-x);
+	double emx = std::exp(-x);
+	oneXY = emx/(1.0-eyx1);
+	XoneXY = (1.0-emx)/(1.0-eyx1);
+	XpXY = 1.0/(1.0-eyx1);
+    }else{
+	double exy1 = std::exp(x-y);
+	double emy = std::exp(-y);
+	oneXY = emy/(exy1-1.0);
+	XoneXY = (exy1-emy)/(exy1-1.0);
+	XpXY = exy1/(exy1-1.0);
+    }
+      
+    double I0 = I01*oneXY;
+    if(I0==INFINITY || I0==NAN || I0<0.0) return INFINITY;
+
+    double Iph = I01*XoneXY +Voc/Rh;
+      
+    if(Iph==INFINITY || Iph==NAN || Iph<0.0) return INFINITY;
+
+    double P0 = RsImpMiVmp/etaNsVt*I01;
+    double P1 = (RsImpMiVmp +Rh*Imp )/Rh;
+
+    double absA, lnZpXY, XYpZ;
+    if( ZpXY != NAN ){
+	absA = std::abs(P0*ZpXY+P1);
+    }else{
+	if(x > y) lnZpXY = -log(exz-eyz);
+	else lnZpXY = -log(eyz-exz);
+
+	XYpZ = exz-eyz;
+
+	double Atilder = lnZpXY +log( abs(P0 +P1*XYpZ) +abs(XYpZ) );
+	absA = exp(Atilder)-1.0;
+    }
+	    
+    if(absA==INFINITY || absA==NAN) return INFINITY;
+
+    double W0 = (W01 +W02/eta)/eta;
+    double I0d = W0*I0;
+    double etadPerEta = etad/eta;
+
+    double Rsd = (etadPerEta -alphaSc +TInv)*Rs +etaNsVt/Isc*(std::exp(-y)-1.0)*W0;
+
+    double W1 = Rh*( Voc/etaNsVt*( etadPerEta -betaOc +TInv ) -W0 );
+    double W2 = (Rsd +(Rs+Rh)*alphaSc)*Isc +Rh*I0d -betaOc*Voc;  // +Rh*I0d modified 2024.1.21
+
+    double RhdPerRh = ( I01*XpXY*W1 +W2 )/(RsIsc-Voc);
+
+    double Iphd = (Rsd -Rs*RhdPerRh +(Rs+Rh)*alphaSc)*Isc/Rh;
+
+    double xxx = -Imp*Rsd -gammaMp*Vmp;
+    double W3 = I01*( ( xxx +VmpPluRsImp*(etadPerEta +TInv) )/etaNsVt -W0 );
+    double W4 = ( xxx +VmpPluRsImp*RhdPerRh )/Rh +Iphd +I0d;
+
+    double absB;
+    if( ZpXY != NAN ){
+	absB = abs(ZpXY*W3 +W4);
+    }else{
+	double Btilder = lnZpXY +log( abs(W3+W4*XYpZ)+abs(XYpZ) );
+	absB = exp(Btilder)-1.0;
+    }
+
+    if(absB==INFINITY || absB==NAN) return INFINITY;
+    
+    return absA/absA0 +absB/absB0;
+}
+#endif
+
+/************************************************************************/
+void CalcLM_NoGPU(int idx, double *h_Rs, double *h_eta, double *h_Voc, double *h_Isc,
+                  double *h_Vmp, double *h_Imp, double *h_Tkel, double *h_NsVt,
+                  double *h_W01, double *h_W02, double *h_absA0, double *h_absB0,
+                  int numThreads, double alphaSc, double betaOc, double gammaMp,
+                  double etad, double *h_E){
+    // int idx = blockDim.x * blockIdx.x + threadIdx.x;
+    // if(idx >= numThreads) return;
+
+    double Rs = h_Rs[idx];
+    double eta = h_eta[idx];
+    double Voc = h_Voc[idx];
+    double Isc = h_Isc[idx];
+    double Vmp = h_Vmp[idx];
+    double Imp = h_Imp[idx];
+    double Tkel = h_Tkel[idx];
+    double NsVt = h_NsVt[idx];
+    double W01 = h_W01[idx];
+    double W02 = h_W02[idx];
+    double absA0 = h_absA0[idx];
+    double absB0 = h_absB0[idx];
+
+    double deltaRs {Rs>1.0e-4? Rs*1.0e-4: 1.0e-8};
+    double deltaEta {eta>1.0e-2? eta*1.0e-4: 1.0e-6};
+
+    double E = CalcE_NoGPU(Rs, eta, Voc, Isc, Vmp, Imp, Tkel, NsVt, W01, W02,
+                         absA0, absB0, alphaSc, betaOc, gammaMp, etad);
+
+    double J[2];
+    J[0] = (CalcE_NoGPU(Rs+deltaRs, eta, Voc, Isc, Vmp, Imp, Tkel, NsVt, W01, W02,
+                      absA0, absB0, alphaSc, betaOc, gammaMp, etad) - E)/deltaRs; 
+    J[1] = (CalcE_NoGPU(Rs, eta+deltaEta, Voc, Isc, Vmp, Imp, Tkel, NsVt, W01, W02,
+                      absA0, absB0, alphaSc, betaOc, gammaMp, etad) - E)/deltaEta; 
+
+    double lambda {(J[0]*J[0]+J[1]*J[1])*0.5e-3};
+
+    bool first {true};
+    
+    while(true){
+        if(!first){
+            deltaRs = (Rs>1.0e-4? Rs*1.0e-4: 1.0e-8);
+            deltaEta = (eta>1.0e-2? eta*1.0e-4: 1.0e-6);
+
+            E = CalcE_NoGPU(Rs, eta, Voc, Isc, Vmp, Imp, Tkel, NsVt, W01, W02,
+                          absA0, absB0, alphaSc, betaOc, gammaMp, etad);
+
+            J[0] = (CalcE_NoGPU(Rs+deltaRs, eta, Voc, Isc, Vmp, Imp, Tkel, NsVt, W01, W02,
+                              absA0, absB0, alphaSc, betaOc, gammaMp, etad) - E)/deltaRs; 
+            J[1] = (CalcE_NoGPU(Rs, eta+deltaEta, Voc, Isc, Vmp, Imp, Tkel, NsVt, W01, W02,
+                              absA0, absB0, alphaSc, betaOc, gammaMp, etad) - E)/deltaEta; 
+        }
+
+        double Delta[2];
+        while(true){
+            double a[4];
+            a[0] = J[0]*J[0] + lambda;
+            a[1] = J[0]*J[1];
+            a[2] = a[1];
+            a[3] = J[1]*J[1] + lambda;
+            
+            double b[2];
+            b[0] = -J[0]*E;
+            b[1] = -J[1]*E;
+
+            double det {a[0]*a[3]-a[1]*a[2]};
+            Delta[0] = (b[0]*a[3]-b[1]*a[1])/det;
+            Delta[1] = (b[1]*a[0]-b[0]*a[2])/det;
+
+            double RsTmp {Rs+Delta[0]};
+            double etaTmp {eta+Delta[1]};
+            if(RsTmp >= 0.0 && etaTmp > 0.0
+               && CalcE_NoGPU(RsTmp, etaTmp, Voc, Isc, Vmp, Imp, Tkel, NsVt, W01, W02,
+                            absA0, absB0, alphaSc, betaOc, gammaMp, etad) < E
+               ){
+                lambda *= 0.1;
+                break;
+            }else{
+                lambda *= 10.0;
+                if(lambda >= DBL_MAX/1000.0){
+                    h_E[idx] = INFINITY;
+                    return;
+                }
+            }
+        }
+
+        Rs += Delta[0];
+        eta += Delta[1];
+        printf("idx=%d, Rs=%g, eta=%g, DeltaRs=%g, DeltaEta=%g, lambda=%g, E=%g\n",
+               idx, Rs, eta, Delta[0], Delta[1], lambda,
+               CalcE_NoGPU(Rs, eta, Voc, Isc, Vmp, Imp, Tkel, NsVt, W01, W02,
+                            absA0, absB0, alphaSc, betaOc, gammaMp, etad));/////////////t
+
+        // if(Delta[0]*Delta[0]+Delta[1]*Delta[1] < 1.0e-5*(Rs*Rs+eta*eta)){
+        if(Delta[0]*Delta[0]+Delta[1]*Delta[1] < 1.0e-10*(Rs*Rs+eta*eta)){
+            break;
+        }
+        
+        first = false;
+    }
+
+    h_Rs[idx] = Rs;
+    h_eta[idx] = eta;
+    h_E[idx] = CalcE_NoGPU(Rs, eta, Voc, Isc, Vmp, Imp, Tkel, NsVt, W01, W02,
+                         absA0, absB0, alphaSc, betaOc, gammaMp, etad);
 }
 
 /************************************************************************/
-__global__ void CalcE_GPU(double Rs, double eta, double Voc, double Isc,
-                          double Vmp, double Imp, double Tkel, double NsVt,
-                          double W01, double W02, double absA0, double absB0,
-                          double E){
+double CalcE_NoGPU(double Rs, double eta, double Voc, double Isc,
+                 double Vmp, double Imp, double Tkel, double NsVt,
+                 double W01, double W02, double absA0, double absB0,
+                 double alphaSc, double betaOc, double gammaMp,
+                 double etad){
+    double TInv = 1.0/Tkel;
+    
+    double VocMiVmp = Voc-Vmp;
+    double IscMiImp = Isc-Imp;
+  
+    double RsIsc = Rs*Isc;
+    double RsImp = Rs*Imp;
+    double VmpPluRsImp = Vmp +RsImp;
+    double RsImpMiVmp = RsImp-Vmp;
+    
+    double etaNsVt = eta*NsVt;
+    double x =Voc/etaNsVt, y=RsIsc/etaNsVt, z=VmpPluRsImp/etaNsVt;
+    
+    if(x==y) return INFINITY;
 
+    double Rh;
+    double ZpXY = NAN;
+    double eyx, ezx, exy, ezy, exz, eyz;
+
+    if(x>=y && x>=z){
+	eyx = std::exp(y-x);
+	ezx = std::exp(z-x);
+	Rh = ( ( Vmp +VocMiVmp*eyx -Voc*ezx )
+	       / ( IscMiImp +Imp*eyx -Isc*ezx ) ) - Rs;
+	ZpXY = ezx/(1.0-eyx);
+    }else if(y >= z){
+	exy = std::exp(x-y);
+	ezy = std::exp(z-y);
+	Rh = ( ( Vmp*exy +VocMiVmp -Voc*ezy )
+	       / ( IscMiImp*exy +Imp -Isc*ezy ) ) - Rs;
+	ZpXY = ezy/(exy-1.0);
+    }else{
+	exz = std::exp(x-z);
+	eyz = std::exp(y-z);
+	Rh = ( ( Vmp*exz +VocMiVmp*eyz -Voc )
+	       / ( IscMiImp*exz +Imp*eyz -Isc ) ) - Rs;
+    }
+
+    // Rh==NAN, <0.0 is allowed.
+    
+    double I01 = ( (Rh+Rs)*Isc -Voc )/Rh;
+      
+    double oneXY, XoneXY, XpXY;
+    if(x>=y){
+	double eyx1 = std::exp(y-x);
+	double emx = std::exp(-x);
+	oneXY = emx/(1.0-eyx1);
+	XoneXY = (1.0-emx)/(1.0-eyx1);
+	XpXY = 1.0/(1.0-eyx1);
+    }else{
+	double exy1 = std::exp(x-y);
+	double emy = std::exp(-y);
+	oneXY = emy/(exy1-1.0);
+	XoneXY = (exy1-emy)/(exy1-1.0);
+	XpXY = exy1/(exy1-1.0);
+    }
+      
+    double I0 = I01*oneXY;
+    if(I0==INFINITY || I0==NAN || I0<0.0) return INFINITY;
+
+    double Iph = I01*XoneXY +Voc/Rh;
+      
+    if(Iph==INFINITY || Iph==NAN || Iph<0.0) return INFINITY;
+
+    double P0 = RsImpMiVmp/etaNsVt*I01;
+    double P1 = (RsImpMiVmp +Rh*Imp )/Rh;
+
+    double absA, lnZpXY, XYpZ;
+    if( ZpXY != NAN ){
+	absA = std::abs(P0*ZpXY+P1);
+    }else{
+	if(x > y) lnZpXY = -log(exz-eyz);
+	else lnZpXY = -log(eyz-exz);
+
+	XYpZ = exz-eyz;
+
+	double Atilder = lnZpXY +log( abs(P0 +P1*XYpZ) +abs(XYpZ) );
+	absA = exp(Atilder)-1.0;
+    }
+	    
+    if(absA==INFINITY || absA==NAN) return INFINITY;
+
+    double W0 = (W01 +W02/eta)/eta;
+    double I0d = W0*I0;
+    double etadPerEta = etad/eta;
+
+    double Rsd = (etadPerEta -alphaSc +TInv)*Rs +etaNsVt/Isc*(std::exp(-y)-1.0)*W0;
+
+    double W1 = Rh*( Voc/etaNsVt*( etadPerEta -betaOc +TInv ) -W0 );
+    double W2 = (Rsd +(Rs+Rh)*alphaSc)*Isc +Rh*I0d -betaOc*Voc;  // +Rh*I0d modified 2024.1.21
+
+    double RhdPerRh = ( I01*XpXY*W1 +W2 )/(RsIsc-Voc);
+
+    double Iphd = (Rsd -Rs*RhdPerRh +(Rs+Rh)*alphaSc)*Isc/Rh;
+
+    double xxx = -Imp*Rsd -gammaMp*Vmp;
+    double W3 = I01*( ( xxx +VmpPluRsImp*(etadPerEta +TInv) )/etaNsVt -W0 );
+    double W4 = ( xxx +VmpPluRsImp*RhdPerRh )/Rh +Iphd +I0d;
+
+    double absB;
+    if( ZpXY != NAN ){
+	absB = abs(ZpXY*W3 +W4);
+    }else{
+	double Btilder = lnZpXY +log( abs(W3+W4*XYpZ)+abs(XYpZ) );
+	absB = exp(Btilder)-1.0;
+    }
+
+    if(absB==INFINITY || absB==NAN) return INFINITY;
+    
+    return absA/absA0 +absB/absB0;
 }
-#endif
 
 /** Calculate stringGroup current I (A) for voltage V (V)    ************************
  *  入力： m_Vmin, m_Vmax, m_Ib0sg, m_vsm

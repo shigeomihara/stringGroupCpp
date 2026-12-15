@@ -173,6 +173,7 @@ public:
     // double getAbsA0() const{ return m_absA0; }
     // double getAbsB0() const{ return m_absB0; }
     void getArgsForCalcLM(ArgsForCalcLM &afcLM) const;
+    double getEtad() const{ return m_etad; }
 
     // PCSデータによるパラメータ推定用
     double calcPCS(double G[], double T[]);

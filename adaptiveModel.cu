@@ -269,7 +269,7 @@ double AdaptiveModel::calcLM(){
                 break;
             }else{
                 lambda *= 10.0;
-                if(lambda >= std::numeric_limits<double>::infinity()/1000.0){
+                if(lambda >= std::numeric_limits<double>::max()/1000.0){
                     return std::numeric_limits<double>::infinity();  // return E=infinity
                 }
             }
@@ -279,8 +279,8 @@ double AdaptiveModel::calcLM(){
         m_Rs += Delta[0];
         m_eta += Delta[1];
 
-        // printf("Rs=%g, eta=%g, DeltaRs=%g, DeltaEta=%g, lambda=%g, E=%g\n",
-        //        m_Rs, m_eta, Delta[0], Delta[1], lambda, calcE(m_Rs, m_eta));/////////////t
+        printf("Rs=%g, eta=%g, DeltaRs=%g, DeltaEta=%g, lambda=%g, E=%g\n",
+               m_Rs, m_eta, Delta[0], Delta[1], lambda, calcE(m_Rs, m_eta));/////////////t
         if(Delta[0]*Delta[0]+Delta[1]*Delta[1] < 1.0e-5*(m_Rs*m_Rs+m_eta*m_eta)){
             break;
         }
@@ -354,6 +354,7 @@ double AdaptiveModel::calc(){
 	m_Rs = m_gc.sh.m_vsr[minIndex].Rs;
 	m_eta = m_gc.sh.m_vsr[minIndex].eta;
 	Emin = calcLM();
+        // printf("AdaptiveModel::calcLM(), Emin=%g, Rs=%g, eta=%g, Rh=%g, I0=%g, Iph=%g\n", Emin, m_Rs, m_eta, m_Rh, m_I0, m_Iph);/////////////////////t
         if(!std::isfinite(m_Rs) || !std::isfinite(m_eta) || !std::isfinite(m_Rh)
            || !std::isfinite(m_I0) || !std::isfinite(m_Iph) || !std::isfinite(Emin)
            || m_Rs < 0.0 || m_eta < 0.0 || m_Rh < 0.0 || m_I0 < 0.0 || m_Iph < 0.0 ){

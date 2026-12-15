@@ -84,11 +84,23 @@ struct SLPair{
 __global__ void CalcLM_GPU(double *d_Rs, double *d_eta, double *d_Voc, double *d_Isc,
                            double *d_Vmp, double *d_Imp, double *d_Tkel, double *d_NsVt,
                            double *d_W01, double *d_W02, double *d_absA0, double *d_absB0,
-                           int numThreads);
+                           int numThreads, double alphaSc, double betaOc, double gammaMp,
+                           double etad, double *d_E);
 
-__global__ void CalcE_GPU(double Rs, double eta, double Voc, double Isc,
+__device__ double CalcE_GPU(double Rs, double eta, double Voc, double Isc,
                           double Vmp, double Imp, double Tkel, double NsVt,
                           double W01, double W02, double absA0, double absB0,
-                          double E);
+                          double alphaSc, double betaOc, double gammaMp,
+                          double etad);
 #endif
+void CalcLM_NoGPU(int idx, double *h_Rs, double *h_eta, double *h_Voc, double *h_Isc,
+                  double *h_Vmp, double *h_Imp, double *h_Tkel, double *h_NsVt,
+                  double *h_W01, double *h_W02, double *h_absA0, double *h_absB0,
+                  int numThreads, double alphaSc, double betaOc, double gammaMp,
+                  double etad, double *h_E);
+double CalcE_NoGPU(double Rs, double eta, double Voc, double Isc,
+                   double Vmp, double Imp, double Tkel, double NsVt,
+                   double W01, double W02, double absA0, double absB0,
+                   double alphaSc, double betaOc, double gammaMp,
+                   double etad);
 #endif
