@@ -142,10 +142,12 @@ int main(void){
     // 	fs << "V= " << V << " ,P= " << sg(V) << std::endl;
     // }
     // fs.close();
+
+    gc.sh.saveFile();
     
     auto end = std::chrono::system_clock::now();
     auto nanosec = std::chrono::duration_cast<std::chrono::nanoseconds>(end-start).count();
-    std::cout << "# Execution time of AdaptiveModel.calc()= " << nanosec/1.0E9 << " sec" << std::endl;
+    std::cout << "# Execution time of main()= " << nanosec/1.0E9 << " sec" << std::endl;
 }
 
 /************** 2026.10.11-- ******************/

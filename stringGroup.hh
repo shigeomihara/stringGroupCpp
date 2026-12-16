@@ -85,13 +85,20 @@ __global__ void CalcLM_GPU(double *d_Rs, double *d_eta, double *d_Voc, double *d
                            double *d_Vmp, double *d_Imp, double *d_Tkel, double *d_NsVt,
                            double *d_W01, double *d_W02, double *d_absA0, double *d_absB0,
                            int numThreads, double alphaSc, double betaOc, double gammaMp,
-                           double etad, double *d_E);
+                           double etad, double *d_E, double *d_Rh, double *d_I0,
+                           double *d_Iph, bool *d_good);
 
 __device__ double CalcE_GPU(double Rs, double eta, double Voc, double Isc,
                           double Vmp, double Imp, double Tkel, double NsVt,
                           double W01, double W02, double absA0, double absB0,
                           double alphaSc, double betaOc, double gammaMp,
                           double etad);
+__device__ double CalcRh_GPU(double Rs, double eta, double Voc, double Isc,
+                             double Vmp, double Imp, double NsVt);
+__device__ double CalcI0_GPU(double Rs, double eta, double Rh, double Voc, double Isc,
+                             double NsVt);
+__device__ double CalcIph_GPU(double Rs, double eta, double Rh, double Voc, double Isc,
+                              double NsVt);
 #endif
 void CalcLM_NoGPU(int idx, double *h_Rs, double *h_eta, double *h_Voc, double *h_Isc,
                   double *h_Vmp, double *h_Imp, double *h_Tkel, double *h_NsVt,

@@ -39,10 +39,10 @@ private:
     float m_VmpSTC_MD;
     
     void readFile();
-    void saveFile();
 public:
     SearchHistoryAM(bool haveGPU);
-    ~SearchHistoryAM();
+    //~SearchHistoryAM();
+    void saveFile();
 
     void setSTCValues(float IscSTC, float VocSTC, float ImpSTC, float VmpSTC); 
     

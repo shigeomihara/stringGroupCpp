@@ -57,7 +57,7 @@ AdaptiveModel::AdaptiveModel(GlobalConstants &gc, double GG, double TT,
 }
 
 /********* Empty Constructor, 9 Apr.2026  *************************/
-AdaptiveModel::AdaptiveModel(GlobalConstants gc)
+AdaptiveModel::AdaptiveModel(GlobalConstants &gc)
     :m_IscSTC{gc.IscSTC}, m_VocSTC{gc.VocSTC/gc.Ns},
      m_ImpSTC{gc.ImpSTC}, m_VmpSTC{gc.VmpSTC/gc.Ns},
      m_alphaSc{gc.alphaSc}, m_betaOc{gc.betaOc}, m_gammaMp{gc.gammaMp},
@@ -209,8 +209,10 @@ void AdaptiveModel::calcA0B0(){
 
 /******************** 2026.10.13-- ********************************/
 void AdaptiveModel::getJ(const double Rs, const double eta, double J[2], double &E){
-    double deltaRs {Rs>1.0e-4? Rs*1.0e-4: 1.0e-8};
-    double deltaEta {eta>1.0e-2? eta*1.0e-4: 1.0e-6};
+    // double deltaRs {Rs>1.0e-4? Rs*1.0e-4: 1.0e-8};
+    // double deltaEta {eta>1.0e-2? eta*1.0e-4: 1.0e-6};
+    double deltaRs {std::max(Rs*1.0e-4, std::sqrt(std::numeric_limits<double>::min()))};
+    double deltaEta {std::max(eta*1.0e-4,std::sqrt(std::numeric_limits<double>::min()))};
 
     E = calcE(Rs, eta);
     // printf("Rs+deltaRs=%g, calcE(Rs+deltaRs, eta)=%g\n", Rs+deltaRs, calcE(Rs+deltaRs, eta));
@@ -281,7 +283,8 @@ double AdaptiveModel::calcLM(){
 
         printf("Rs=%g, eta=%g, DeltaRs=%g, DeltaEta=%g, lambda=%g, E=%g\n",
                m_Rs, m_eta, Delta[0], Delta[1], lambda, calcE(m_Rs, m_eta));/////////////t
-        if(Delta[0]*Delta[0]+Delta[1]*Delta[1] < 1.0e-5*(m_Rs*m_Rs+m_eta*m_eta)){
+        // if(Delta[0]*Delta[0]+Delta[1]*Delta[1] < 1.0e-5*(m_Rs*m_Rs+m_eta*m_eta)){
+        if(Delta[0]*Delta[0]+Delta[1]*Delta[1] < 1.0e-10*(m_Rs*m_Rs+m_eta*m_eta)){
             break;
         }
         
