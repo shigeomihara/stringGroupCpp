@@ -21,8 +21,8 @@
 // #include "stringGroup.hh"
 
 /**************************************************/
-void stringGroupParamEstim(GlobalConstants gc);
-void stringGroupParamEstim2(GlobalConstants gc);
+void stringGroupParamEstim(GlobalConstants &gc);
+void stringGroupParamEstim2(GlobalConstants &gc);
 
 /*****************************   ***************************************/
 int main(void){
@@ -143,15 +143,13 @@ int main(void){
     // }
     // fs.close();
 
-    gc.sh.saveFile();
-    
     auto end = std::chrono::system_clock::now();
     auto nanosec = std::chrono::duration_cast<std::chrono::nanoseconds>(end-start).count();
     std::cout << "# Execution time of main()= " << nanosec/1.0E9 << " sec" << std::endl;
 }
 
 /************** 2026.10.11-- ******************/
-void stringGroupParamEstim2(GlobalConstants gc){
+void stringGroupParamEstim2(GlobalConstants &gc){
     printf("stringGroupParamEstim2\n");/////////////////////t
     StringGroup sg {gc, 1000.0, 25.0};
     sg.distSTCParams();
@@ -183,7 +181,7 @@ void stringGroupParamEstim2(GlobalConstants gc){
 }
 
 /**************  ******************/
-void stringGroupParamEstim(GlobalConstants gc){
+void stringGroupParamEstim(GlobalConstants &gc){
     PCSData pd(gc);
     pd.readFile();
     pd.averageGTIV();

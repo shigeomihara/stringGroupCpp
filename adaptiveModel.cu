@@ -281,8 +281,8 @@ double AdaptiveModel::calcLM(){
         m_Rs += Delta[0];
         m_eta += Delta[1];
 
-        printf("Rs=%g, eta=%g, DeltaRs=%g, DeltaEta=%g, lambda=%g, E=%g\n",
-               m_Rs, m_eta, Delta[0], Delta[1], lambda, calcE(m_Rs, m_eta));/////////////t
+        // printf("Rs=%g, eta=%g, DeltaRs=%g, DeltaEta=%g, lambda=%g, E=%g\n",
+        //        m_Rs, m_eta, Delta[0], Delta[1], lambda, calcE(m_Rs, m_eta));/////////////t
         // if(Delta[0]*Delta[0]+Delta[1]*Delta[1] < 1.0e-5*(m_Rs*m_Rs+m_eta*m_eta)){
         if(Delta[0]*Delta[0]+Delta[1]*Delta[1] < 1.0e-10*(m_Rs*m_Rs+m_eta*m_eta)){
             break;
@@ -387,7 +387,7 @@ double AdaptiveModel::calc(){
         // }
     }
     
-    // printf("AdaptiveModel::calc(), Emin=%g, Rs=%g, eta=%g, Rh=%g, I0=%g, Iph=%g, m_vsr.size()=%zd\n", Emin, m_Rs, m_eta, m_Rh, m_I0, m_Iph, m_gc.sh.m_vsr.size());/////////////////////t
+    printf("AdaptiveModel::calc(), Emin=%g, Rs=%g, eta=%g, Rh=%g, I0=%g, Iph=%g, m_vsr.size()=%zd\n", Emin, m_Rs, m_eta, m_Rh, m_I0, m_Iph, m_gc.sh.m_vsr.size());/////////////////////t
 
     return Emin;
 }
@@ -1315,10 +1315,10 @@ double AdaptiveModel::calcE(double Rs, double eta){
 	       / ( IscMiImp*exz +m_Imp*eyz -m_Isc ) ) - Rs;
     }
     
-    if(std::isnan(Rh) || Rh<=0.0){
-        printf("AdaptiveModel::calcE, std::isnan(Rh) || Rh<=0.0 ---> not apply E=infinity, Rh=%g\n", Rh);
-	// return std::numeric_limits<double>::infinity();
-    }
+    // if(std::isnan(Rh) || Rh<=0.0){
+    //     printf("AdaptiveModel::calcE, std::isnan(Rh) || Rh<=0.0 ---> not apply E=infinity, Rh=%g\n", Rh);///////////////////////////
+    //     // return std::numeric_limits<double>::infinity();
+    // }
         
     // I0‚ÌŒvŽZ
     // double I01 = (1.0 +xRs/Rh )*m_Isc -m_Voc/Rh;

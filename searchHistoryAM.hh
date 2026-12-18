@@ -41,7 +41,7 @@ private:
     void readFile();
 public:
     SearchHistoryAM(bool haveGPU);
-    //~SearchHistoryAM();
+    ~SearchHistoryAM();
     void saveFile();
 
     void setSTCValues(float IscSTC, float VocSTC, float ImpSTC, float VmpSTC); 

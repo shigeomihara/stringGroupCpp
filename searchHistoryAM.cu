@@ -21,10 +21,10 @@ SearchHistoryAM::SearchHistoryAM(bool haveGPU){
 //     readFile();
 // }
 
-// /***************** Destructor *****************************/
-// SearchHistoryAM::~SearchHistoryAM(){
-//     saveFile();
-// }
+/***************** Destructor *****************************/
+SearchHistoryAM::~SearchHistoryAM(){
+    saveFile();
+}
 
 // /***************** Destructor *****************************/
 // SearchHistoryLM::~SearchHistoryLM(){

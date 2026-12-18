@@ -32,7 +32,7 @@ void StringGroup::distSTCParams(){
     //                      std::default_random_engine{});
     // auto gen = std::bind(std::normal_distribution<double>{1.0, 0.005},
     //                      std::default_random_engine{});
-    auto gen = std::bind(std::uniform_real_distribution<double>{1.0-m_gc.randSize, 1.0+m_gc.randSize}, std::default_random_engine{});
+    auto gen = std::bind(std::uniform_real_distribution<double>{1.0-m_gc.randSize, 1.0+m_gc.randSize}, std::default_random_engine{1218});
 
     // bool doCalc;
     // if(m_gc.haveGPU==true) doCalc = false;
@@ -62,7 +62,8 @@ void StringGroup::distSTCParams(){
     }
 
     if(m_gc.haveGPU) amCalcGPU();
-    // refreshMaxMin();
+    
+    refreshMaxMin();
 }
 
 /*******************************************************************************/
@@ -103,7 +104,7 @@ void StringGroup::amCalcGPU(){
     int numThreads {static_cast<int>(vsl.size())};
     int threadsPerBlock {256};
     int blocksPerGrid {(numThreads + threadsPerBlock -1)/threadsPerBlock};
-    printf("blocksPerGrid=%d, vsl.size()=numThreads=%d\n", blocksPerGrid, numThreads);/////////////t
+    // printf("blocksPerGrid=%d, vsl.size()=numThreads=%d\n", blocksPerGrid, numThreads);/////////////t
 
     size_t size {numThreads*sizeof(double)};
     size_t sizeBool {numThreads*sizeof(bool)};
@@ -211,10 +212,10 @@ void StringGroup::amCalcGPU(){
     cudaMemcpy(h_I0, d_I0, size, cudaMemcpyDeviceToHost);
     cudaMemcpy(h_Iph, d_Iph, size, cudaMemcpyDeviceToHost);
     cudaMemcpy(h_good, d_good, sizeBool, cudaMemcpyDeviceToHost);
-    for(int i=0; i<30; i++){////////////////t
-    // for(int i=0; i<numThreads; i++){////////////////t
-        printf("E[%d]=%g, Rs=%g, eta=%g, Rh=%g, I0=%g, Iph=%g, good=%d\n", i, h_E[i], h_Rs[i], h_eta[i], h_Rh[i], h_I0[i], h_Iph[i], h_good[i]);
-    }
+    // for(int i=0; i<30; i++){////////////////t
+    // // for(int i=0; i<numThreads; i++){////////////////t
+    //     printf("E[%d]=%g, Rs=%g, eta=%g, Rh=%g, I0=%g, Iph=%g, good=%d\n", i, h_E[i], h_Rs[i], h_eta[i], h_Rh[i], h_I0[i], h_Iph[i], h_good[i]);
+    // }
     
     cudaFree(d_Rs);
     cudaFree(d_eta);
@@ -237,11 +238,19 @@ void StringGroup::amCalcGPU(){
 
     for(int i=0; i<numThreads; i++){
         if(h_good[i]==true){
-            printf("s=%d, l=%d good\n", vsl[i].s, vsl[i].l);//////////////////////////t
+            // printf("s=%d, l=%d good\n", vsl[i].s, vsl[i].l);//////////////////////////t
             m_vsm[vsl[i].s].m_vss[vsl[i].l].m_vam[0]
                 .set5params(h_Rs[i], h_eta[i], h_Rh[i], h_I0[i], h_Iph[i]);
+            SearchResult sr {vafcLM[i].Isc, vafcLM[i].Voc, vafcLM[i].Imp, vafcLM[i].Vmp,
+                             vafcLM[i].Tkel, vafcLM[i].absA0, vafcLM[i].absB0,
+                             h_Rs[i], h_eta[i], h_Rh[i], h_I0[i], h_Iph[i], h_E[i]};
+            if(m_gc.sh.haveSearchResult(sr) < 0){
+                m_gc.sh.m_vsr.push_back(sr);  // save a search result in the history
+            }
         }else{
-            // meshSearch from here!!
+            // meshSearch
+            printf("s=%d, l=%d do calc()\n", vsl[i].s, vsl[i].l);//////////////////////t
+            m_vsm[vsl[i].s].m_vss[vsl[i].l].m_vam[0].calc();
         }
     }
     
