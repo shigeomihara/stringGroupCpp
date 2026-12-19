@@ -34,11 +34,6 @@ void StringGroup::distSTCParams(){
     //                      std::default_random_engine{});
     auto gen = std::bind(std::uniform_real_distribution<double>{1.0-m_gc.randSize, 1.0+m_gc.randSize}, std::default_random_engine{1218});
 
-    // bool doCalc;
-    // if(m_gc.haveGPU==true) doCalc = false;
-    // // else doCalc = true;
-    // else doCalc = false; ///////////////////////////t
-
     for(int s=0; s < m_gc.S; s++){
         StringModel sm(m_gc, m_G, m_T);
         addSM(sm, 1);
@@ -50,14 +45,10 @@ void StringGroup::distSTCParams(){
             AdaptiveModel am(m_gc, m_G, m_T, false, false); // STCparamsChanged=false, doCalc=false
             am.changeSTCParams(gen(), gen(), gen(), gen(), gen(), gen(),
 			       !(m_gc.haveGPU));
-            // printf("l=%d\n", l);////////////////////t
-            // am.calc();////////////////////t
-            // if(l>10) exit(0);/////////////////////t
+            // am.changeSTCParams(gen(), gen(), gen(), gen(), gen(), gen(),
+	    // 		       true);
             ss.addAM(am, m_gc.Ns_sub);
 	    m_vsm[s].addSS(ss, 1);
-
-            // printf("m_vsm[%d].m_vss[%d]  vam_num=%d\n", s, l, m_vsm[s].m_vss[l].m_vamNum[0]);////////
-	    // exit(0);////////////////////////t
         }
     }
 
@@ -890,17 +881,17 @@ void StringGroup::addSM(StringModel &sm, int s){
 }
 
 /******************************************************************/
-void StringGroup::setGT(double G, double T){
+void StringGroup::setGT(double G, double T, bool doAmCalc){
     m_G = G;
     m_T = T;
 
     for(int i=0; i<m_vsm.size(); i++){
-	printf("String %d\n", i);///////////////////////////////t
-	m_vsm[i].setGT(G, T);
+        // printf("String %d\n", i);///////////////////////////////t
+        m_vsm[i].setGT(G, T, doAmCalc);
     }
     
     if(m_vsmNumSum < m_gc.S){
-        m_smInit.setGT(G, T);
+        m_smInit.setGT(G, T, doAmCalc);
         m_Ib0 = m_smInit.getIb0();
     }else{
         m_Ib0 = m_vsm[0].getIb0();
@@ -977,14 +968,29 @@ double StringGroup::getPmax(double &Vmp, double &Imp){
 /********************** 2026.10.28-- ****************************/
 void StringGroup::paramEstim2(double GG[], double TT[], double II[], double VV[], std::string Time[]){
     printf("StringGroup.paramEstim2()\n");/////////////////////t
+    
+    bool doAmCalc;
+    if(m_gc.haveGPU) doAmCalc=false;
+    else doAmCalc=true;
+    
     double I[GlobalConstants::K];
+
+    setGT(1000.0, 40.0, false);/////////////t
+    amCalcGPU();
+    refreshMaxMin();
+    I[0] = getI(VV[0]);
+    printf("I=%g, V=%g\n", I[0], VV[0]);
+    exit(0);///////////////t
+    
     for(int k=0; k < m_gc.K; k++){
-        setGT(GG[k], TT[k]);
+        setGT(GG[k], TT[k], doAmCalc);
+        if(m_gc.haveGPU) amCalcGPU();
+        refreshMaxMin();
 	// exit(0);//////////////////////t
         I[k] = getI(VV[k]);
 	// I[k] = getI_LM(VV[k]);
-        printf("II[%d]=%g, I[%d]=%g\n", k, II[k], k, I[k]);////////////t
-    }
+        printf("%s, Imeas[%d]=%g, I[%d]=%g\n", Time[k], k, II[k], k, I[k]);////////////t
+    }    // added Mar.4, 2026
 
 }
 

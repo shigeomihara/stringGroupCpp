@@ -303,17 +303,17 @@ void StringModel::addSS(Substring &ss, int l){
 }
 
 /******************************************************************************/
-void StringModel::setGT(double G, double T){
+void StringModel::setGT(double G, double T, bool doAmCalc){
     m_G = G;
     m_T = T;
     
     for(int i=0; i<m_vss.size(); i++){
-	printf("Substring %d\n", i);/////////////////////////t
-	m_vss[i].setGT(G, T);
+        // printf("Substring %d\n", i);/////////////////////////t
+        m_vss[i].setGT(G, T, doAmCalc);
     }
     
     if(m_vssNumSum < m_gc.L){
-        m_ssInit.setGT(G, T);
+        m_ssInit.setGT(G, T, doAmCalc);
         m_Ib0 = m_ssInit.getIb0();
     }else{
         m_Ib0 = m_vss[0].getIb0();

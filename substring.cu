@@ -172,14 +172,14 @@ double Substring::setVarsGetE(){
 }
 
 /***********************************************************************/
-void Substring::setGT(double G, double T){
+void Substring::setGT(double G, double T, bool doAmCalc){
     m_G = G;
     m_T = T;
     
-    if(m_vamNumSum < m_gc.Ns_sub) m_amInit.setGT(G, T);
+    if(m_vamNumSum < m_gc.Ns_sub) m_amInit.setGT(G, T, doAmCalc);
     for(int i=0; i<m_vam.size(); i++){
 	// printf("Cell %d\n", i);////////////////////////t
-	m_vam[i].setGT(G, T);
+        m_vam[i].setGT(G, T, doAmCalc);
     }
     
     m_Tkel = m_T+273.15;

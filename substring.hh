@@ -78,7 +78,7 @@ public:
     double getEtabVt() const{ return m_etabVt; }
     double getIsc() const{ return m_amInit.getIsc(); }
 
-    void setGT(double G, double T);
+    void setGT(double G, double T, bool doAmCalc=true);
     void refreshMaxMin();
 
     double setVars(double G[], double T[]);

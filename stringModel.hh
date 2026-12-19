@@ -63,7 +63,7 @@ public:
 
     void addSS();
     void addSS(Substring &ss, int l);
-    void setGT(double G, double T);
+    void setGT(double G, double T, bool doAmCalc=true);
     void refreshMaxMin();
 
     double setVars(double GG[], double TT[]);

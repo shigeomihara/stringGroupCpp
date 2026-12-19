@@ -61,7 +61,7 @@ public:
     double func(double V);
 
     void addSM(StringModel &sm, int s);
-    void setGT(double G, double T);
+    void setGT(double G, double T, bool doAmCalc=true);
     void refreshMaxMin();
 
     // for getPmax

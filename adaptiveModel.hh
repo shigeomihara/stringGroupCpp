@@ -185,7 +185,7 @@ public:
 
     void set5params(double Rss, double Etaa, double Rhh, double I00, double Iphh);
     void set5params(double Rss, double Etaa, double Rhh, double I00, double Iphh, double NsVtt, int k);
-    void setGT(double G, double T);
+    void setGT(double G, double T, bool doCalc=true);
     void refreshImaxVmax();
 
     void setSTCparams(double X[4]);
