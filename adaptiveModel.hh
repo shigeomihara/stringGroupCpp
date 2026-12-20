@@ -131,9 +131,7 @@ private:
 
     void getJ(const double Rs, const double eta, double J[2], double &E);
     
-    double calcNoGPU();
     double calcLM();
-    double meshSearch();
     
 public:
     // Constructors G (W/m^2), T (degC)
@@ -146,6 +144,8 @@ public:
 
     double calc();
     // double calcRh(double Rs, double eta);//////////////////////t
+    double meshSearch();
+    double calcNoGPU();
 
     double calcE(double Rs, double eta);
 
