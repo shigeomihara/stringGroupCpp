@@ -9,6 +9,12 @@
 #include "nr3.h"
 #include "mins.h"
 
+struct SLPair{
+    int s;
+    int l;
+    int minIndex;
+};
+
 class StringGroup{
 private:
     GlobalConstants &m_gc;
@@ -36,6 +42,8 @@ private:
     double ELPSOsearch(double X[GlobalConstants::K], int s, int l);
     double getE(double X[GlobalConstants::K], int s, int l);
     void amCalcGPU();
+
+    bool haveSL(std::vector<SLPair> vsl, int s, int ll);
     
     double m_aG[GlobalConstants::K], m_aT[GlobalConstants::K];
     double m_aIsg[GlobalConstants::K], m_aVsg[GlobalConstants::K];
@@ -72,12 +80,6 @@ public:
     void paramEstim2(double G[], double T[], double I[], double V[], std::string Time[]);
 
     void distSTCParams();
-};
-
-struct SLPair{
-    int s;
-    int l;
-    int minIndex;
 };
 
 #if !defined(UBUNTU)

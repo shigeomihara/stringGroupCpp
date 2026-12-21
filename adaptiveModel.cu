@@ -332,7 +332,7 @@ double AdaptiveModel::calc(){
     // 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
     double minDist;
     int minIndex = m_gc.sh.nearestSearchResult(sr, minDist);
-    // printf("AdaptiveModel::calc(), minIndex=%d, minDist/5=%g\n", minIndex, minDist/5.0);///////////////////
+    printf("AdaptiveModel::calc(), minIndex=%d, minDist/5=%g, m_gc.sh.m_vsr.size()=%d\n", minIndex, minDist/5.0, m_gc.sh.m_vsr.size());///////////////////t
 
     bool saveSearchResult {true};
     bool doMeshSearch {false};
@@ -353,15 +353,15 @@ double AdaptiveModel::calc(){
              // && calcRh(m_gc.sh.m_vsr[minIndex].Rs,
              //           m_gc.sh.m_vsr[minIndex].eta) >= 0.0
         ){
-        // printf("calcLM(), ");/////////////////////////t
+        printf("calcLM(), ");/////////////////////////t
         m_Rs = m_gc.sh.m_vsr[minIndex].Rs;
         m_eta = m_gc.sh.m_vsr[minIndex].eta;
         Emin = calcLM();
-        // printf("AdaptiveModel::calcLM(), Emin=%g, Rs=%g, eta=%g, Rh=%g, I0=%g, Iph=%g\n", Emin, m_Rs, m_eta, m_Rh, m_I0, m_Iph);/////////////////////t
+        printf("AdaptiveModel::calcLM(), Emin=%g, Rs=%g, eta=%g, Rh=%g, I0=%g, Iph=%g\n", Emin, m_Rs, m_eta, m_Rh, m_I0, m_Iph);/////////////////////t
         if(!std::isfinite(m_Rs) || !std::isfinite(m_eta) || !std::isfinite(m_Rh)
            || !std::isfinite(m_I0) || !std::isfinite(m_Iph) || !std::isfinite(Emin)
            || m_Rs < 0.0 || m_eta < 0.0 || m_Rh < 0.0 || m_I0 < 0.0 || m_Iph < 0.0 ){
-            // printf(" Result bad!! --> ");/////////////t
+            printf(" Result bad!! --> ");/////////////t
             doMeshSearch = true;
         }
     }else{
@@ -373,7 +373,7 @@ double AdaptiveModel::calc(){
             // printf("calcNoGPU(), ");/////////////////////////t
             Emin = calcNoGPU();  // GPUを使わないとき
         }else{
-            // printf("meshSearch(), ");/////////////////////////t
+            printf("meshSearch(), \n");/////////////////////////t
             Emin = meshSearch();
         }
     }
@@ -381,15 +381,27 @@ double AdaptiveModel::calc(){
     if(saveSearchResult){
         SearchResult sr1 {m_Isc, m_Voc, m_Imp, m_Vmp, m_Tkel, m_absA0, m_absB0,
                           m_Rs, m_eta, m_Rh, m_I0, m_Iph, Emin};
-        //    if(m_gc.sh.haveSearchResult(sr) < 0){
-        // printf("AdaptiveModel::calc(), new search Result, m_vsr.size()=%zd\n", m_gc.sh.m_vsr.size());////////////////
-        m_gc.sh.m_vsr.push_back(sr1);  // save a search result in the history
-        // }
+        if(m_gc.sh.haveSearchResult(sr1) < 0){
+            // printf("AdaptiveModel::calc(), new search Result, m_vsr.size()=%zd\n", m_gc.sh.m_vsr.size());////////////////t
+            m_gc.sh.m_vsr.push_back(sr1);  // save a search result in the history
+        }
     }
     
     // printf("AdaptiveModel::calc(), Emin=%g, Rs=%g, eta=%g, Rh=%g, I0=%g, Iph=%g, m_vsr.size()=%zd\n", Emin, m_Rs, m_eta, m_Rh, m_I0, m_Iph, m_gc.sh.m_vsr.size());/////////////////////t
 
     return Emin;
+}
+
+/***********************************************************************/
+void AdaptiveModel::saveSearchResult(double Emin){
+    SearchResult sr {m_Isc, m_Voc, m_Imp, m_Vmp, m_Tkel, m_absA0, m_absB0,
+                     m_Rs, m_eta, m_Rh, m_I0, m_Iph, Emin};
+    if(m_gc.sh.haveSearchResult(sr) < 0){
+        m_gc.sh.m_vsr.push_back(sr);
+    }
+    
+    printf("AdaptiveModel::saveSearchResult(), Emin=%g, Rs=%g, eta=%g, Rh=%g, I0=%g, Iph=%g, m_vsr.size()=%zd\n", Emin, m_Rs, m_eta, m_Rh, m_I0, m_Iph, m_gc.sh.m_vsr.size());///////////////t
+
 }
 
 /*******************************************************************/
@@ -521,6 +533,8 @@ double AdaptiveModel::meshSearch(){
             exit(EXIT_FAILURE);
         }
 
+        // printf("do Search\n");///////////////t
+        // printf("m_Isc=%g, m_Voc=%g, m_Imp=%g, m_Vmp=%g\n", m_Isc, m_Voc, m_Imp, m_Vmp);////////////////t
         // GPUカーネルの実行
         Search<<<m_numBlocks, m_threadsPerBlock>>>
             (d_Rs0nth, d_eta0nth,
@@ -529,14 +543,14 @@ double AdaptiveModel::meshSearch(){
              m_alphaSc, m_betaOc, m_gammaMp,
              m_NsVt, m_W01, m_W02, m_etad, 1.0/m_Tkel,
              kRs, dEta, m_nRs, m_nEta, m_absA0, m_absB0);
-        err = cudaGetLastError();
+        // err = cudaGetLastError();
 
-        if (err != cudaSuccess){
-            fprintf(stderr, "Failed to launch CUDA kernel (error code %s)!\n", cudaGetErrorString(err));
-            exit(EXIT_FAILURE);
-        }else{
-            // fprintf(stderr, "# Succeeded to launch CUDA kernel (success code: %s)!\n", cudaGetErrorString(err));/////////////////t
-        }    
+        // if (err != cudaSuccess){
+        //     fprintf(stderr, "Failed to launch CUDA kernel (error code %s)!\n", cudaGetErrorString(err));
+        //     exit(EXIT_FAILURE);
+        // }else{
+        //     // fprintf(stderr, "# Succeeded to launch CUDA kernel (success code: %s)!\n", cudaGetErrorString(err));/////////////////t
+        // }    
 
         // 探索されたRsの値のホストへのコピー
         err = cudaMemcpy(RsMinTh, d_RsMin, sizeAll, cudaMemcpyDeviceToHost);
@@ -1160,7 +1174,8 @@ double AdaptiveModel::getI(double V) const{
 /** PCSデータによるパラメータ推定用  ************************************************
  *  関数呼び出し：setVars, calcA0B0
  *  関数setVarsを通して、現在の
- *  入力：Rs0init, Rs1init, eta0init, eta1init, VocSTC, IscSTC, VmpSTC, ImpSTC, Ns,
+ *  入力：Rs0init, Rs1init, eta0init,
+ *  eta1init, VocSTC, IscSTC, VmpSTC, ImpSTC, Ns,
  *        etad, alphaSC, betaOc, gammaMp
  *  に対する、各G=GG[0...K-1], T=TT[0,...K-1]に対する5パラメータを計算する
  *  出力：G, T, aNsVt, aIsc, aVoc, aImp, aVmp, aRs, aEta, aRh, aI0, aIph  ***********/
@@ -1341,7 +1356,7 @@ double AdaptiveModel::calcE(double Rs, double eta){
       
     double I0 = I01*oneXY;
     if(!std::isfinite(I0) || I0<0.0){
-        printf("AdaptiveModel::calcE !std::isfinite(I0) || I0<0.0 ---> E=infinity\n");
+        // printf("AdaptiveModel::calcE !std::isfinite(I0) || I0<0.0 ---> E=infinity\n");
         return std::numeric_limits<double>::infinity();
     }
 
@@ -1349,7 +1364,7 @@ double AdaptiveModel::calcE(double Rs, double eta){
     double Iph = I01*XoneXY +m_Voc/Rh;
       
     if(!std::isfinite(Iph) || Iph<0.0){
-        printf("AdaptiveModel::calcE !std::isfinite(Iph) || Iph<0.0 ---> E=infinity\n");
+        // printf("AdaptiveModel::calcE !std::isfinite(Iph) || Iph<0.0 ---> E=infinity\n");
         return std::numeric_limits<double>::infinity();
     }
 

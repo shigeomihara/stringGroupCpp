@@ -106,6 +106,9 @@ private:
     void calcA0B0();
     void setVarsGetE();
   
+    // double meshSearch();
+    // double calcNoGPU();
+    
     double calcRh(double Rs, double eta) const;
     double calcI0(double Rs, double eta, double Rh) const;
     double calcIph(double Rs, double eta, double Rh) const;
@@ -146,6 +149,8 @@ public:
     // double calcRh(double Rs, double eta);//////////////////////t
     double meshSearch();
     double calcNoGPU();
+
+    void saveSearchResult(double Emin);
 
     double calcE(double Rs, double eta);
 
