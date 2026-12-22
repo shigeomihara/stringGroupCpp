@@ -332,7 +332,7 @@ double AdaptiveModel::calc(){
     // 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
     double minDist;
     int minIndex = m_gc.sh.nearestSearchResult(sr, minDist);
-    printf("AdaptiveModel::calc(), minIndex=%d, minDist/5=%g, m_gc.sh.m_vsr.size()=%d\n", minIndex, minDist/5.0, m_gc.sh.m_vsr.size());///////////////////t
+    // printf("AdaptiveModel::calc(), minIndex=%d, minDist/5=%g, m_gc.sh.m_vsr.size()=%d\n", minIndex, minDist/5.0, m_gc.sh.m_vsr.size());///////////////////t
 
     bool saveSearchResult {true};
     bool doMeshSearch {false};

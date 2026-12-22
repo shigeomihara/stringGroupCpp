@@ -476,6 +476,97 @@ void PCSData::makeSimPCSData05RsValue(SimPCSData &sd){
     printf("file 'Dat/GTIVTimeSim.dat' saved.\n");////////////////////////
 }
 
+/******************************* Jul. 16, 2026-- ******************************/
+void PCSData::makeSimPCSData05RsValue1patu(SimPCSData &sd){
+    std::fstream fs {"Dat/GTIVTimeSim.dat", std::ios_base::out};
+    fs << std::scientific << std::setprecision(20);
+
+    StringGroup sg(m_gc, 1000.0, 25.0);
+    AdaptiveModel* p_am = nullptr;
+
+    deployFaultCells(sg, 0.7, 1000.0, 25.0);
+    p_am = &(sg.m_vsm[0].m_vss[0].m_vam[0]);
+
+    double finalValue {1.0};
+    double initialValue {1.0e-10};
+    // double rate {std::exp(std::log(finalRate)/G.size())};
+    double rate {std::exp(std::log(finalValue/initialValue)/(60*7*3))}; // ‚R“ú‚ÅŒJ‚è•Ô‚·
+    // double rate {std::exp(std::log(finalRate)/(60*7*1))}; // 1“ú‚ÅŒJ‚è•Ô‚·
+    // printf("rate=%g, pow(rate, N)=%g\n", rate, std::pow(rate, G.size()));
+
+    // printf("%s\n", Time[9301].c_str());
+    // exit(0);/////////////////
+
+    MyCalendar myCal_1patu_start;
+    std::string str {"2019/5/24/11:21"};
+    myCal_1patu_start.set(str);
+    
+    MyCalendar myCal_1patu;
+    str = "2019/5/26/10:00";
+    myCal_1patu.set(str);
+    // myCal_1patu.print();
+
+    stringstream ss {};
+    ss << std::scientific << std::setprecision(10);
+
+    ss << "Time, Gmeas, Tmeas, Imeas, Vmeas, Imp, Vmp, ImpSim, VmpSim, Rs, RsSim\n";
+    fs << ss.str();
+    std::cout << ss.str();
+
+    double RsSim {initialValue};
+    for(int n=0; n<G.size(); n++){
+	printf("%s\n", Time[n].c_str());///////////////////////////
+        MyCalendar myCal;
+        myCal.set(Time[n]);
+        // myCal.print();
+            
+	sg.setGT(G[n], T[n]);
+
+	sg.refreshMaxMin();
+	
+	double Vmp, Imp;
+	sg.getPmax(Vmp, Imp);
+
+	double Rs {p_am->getRs()};
+	p_am->set5params(RsSim, p_am->getEta(), p_am->getRh(), p_am->getI0(),
+			     p_am->getIph());
+	sg.refreshMaxMin();
+	
+	double VmpSim, ImpSim;
+	sg.getPmax(VmpSim, ImpSim);
+
+	ss.str("");  // clear ss
+	ss << Time[n] << ", " << G[n] << ", " << T[n] << ", " << I[n] << ", " << V[n]
+	   << ", " << Imp<< ", " << Vmp<< ", " << ImpSim << ", " << VmpSim << ", "
+           << Rs << ", " << RsSim
+	   << std::endl;
+	fs << ss.str();
+	std::cout << ss.str();
+
+        bool first {true};
+        bool done {false};
+        if(myCal.before(myCal_1patu_start)){
+            RsSim *= rate;
+            if (RsSim > finalValue){
+                RsSim = initialValue;
+            }
+        }else{
+            if(first){
+                RsSim = initialValue;
+                first = false;
+            }else if(myCal.after(myCal_1patu) && done==false){
+                RsSim *= rate;
+                if (RsSim > finalValue){
+                    RsSim = initialValue;
+                    done = true;
+                }
+            }
+        }
+    }
+    fs.close();
+    printf("file 'Dat/GTIVTimeSim.dat' saved.\n");////////////////////////
+}
+
 /***************** Jul. 22, 2026-- ************************/
 void PCSData::deployFaultCells(StringGroup &sg, double rate, const double G, const double T){
     double x {pow(rate, 1.0/3.0)};

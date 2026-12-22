@@ -41,6 +41,7 @@ private:
     void makeSimPCSData05(SimPCSData &sd);
     void makeSimPCSData05Iph(SimPCSData &sd);
     void makeSimPCSData05RsValue(SimPCSData &sd);
+    void makeSimPCSData05RsValue1patu(SimPCSData &sd);
     void addFault(StringGroup &sg, const double G, const double T);
     void deployFaultCells(StringGroup &sg, double rate, const double G, const double T);
     void getRandomTimes(MyCalendar myCal[]);

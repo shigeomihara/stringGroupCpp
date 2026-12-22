@@ -57,15 +57,16 @@ int main(void){
     auto start = std::chrono::system_clock::now();
     std::cout << std::setprecision(20); //////////////////t
 
-    // PCSData pd(gc);
-    // SimPCSData spd;
-    // // pd.readFile("Dat/GTIVTime201905.dat");
-    // pd.readFile("Dat/GTIVTime201905G03.dat");
-    // // pd.makeSimPCSData05(spd);
-    // // pd.makeSimPCSData05Iph(spd);
+    PCSData pd(gc);
+    SimPCSData spd;
+    // pd.readFile("Dat/GTIVTime201905.dat");
+    pd.readFile("Dat/GTIVTime201905G03.dat");
+    // pd.makeSimPCSData05(spd);
+    // pd.makeSimPCSData05Iph(spd);
     // pd.makeSimPCSData05RsValue(spd);
+    pd.makeSimPCSData05RsValue1patu(spd);
 
-    stringGroupParamEstim2(gc);
+    // stringGroupParamEstim2(gc);
     
     // AdaptiveModel am(gc, 1000.0, 25.0, true);
     // am.calc();
@@ -153,7 +154,6 @@ void stringGroupParamEstim2(GlobalConstants &gc){
     printf("stringGroupParamEstim2\n");/////////////////////t
     StringGroup sg {gc, 1000.0, 25.0};
     sg.distSTCParams();
-    //    exit(0);//////////////////t
 
     PCSData pd(gc);
     // pd.readFileSim("Dat/GTIVTimeSim_201905_Iph_2.dat");
