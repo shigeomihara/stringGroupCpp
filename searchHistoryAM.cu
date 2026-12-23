@@ -55,11 +55,27 @@ double SearchHistoryAM::absDist(SearchResult &sr1, SearchResult &sr2){
 }
 
 /**********************************************************/
+double SearchHistoryAM::absMaxDist(SearchResult &sr1, SearchResult &sr2){
+    double ret {std::abs(sr1.Isc-sr2.Isc)/m_IscSTC_MD};
+    double x {std::abs(sr1.Voc-sr2.Voc)/m_VocSTC_MD};
+    if(x > ret) ret = x;
+    x = std::abs(sr1.Imp-sr2.Imp)/m_ImpSTC_MD;
+    if(x > ret) ret = x;
+    x = std::abs(sr1.Vmp-sr2.Vmp)/m_VmpSTC_MD;
+    if(x > ret) ret = x;
+    x = std::abs(sr1.Tkel-sr2.Tkel)/40.0;
+    if(x > ret) ret = x;
+    
+    return  ret;
+}
+
+/**********************************************************/
 int SearchHistoryAM::nearestSearchResult(SearchResult &sr, double &minAbsDist){
     double minDist {std::numeric_limits<double>::infinity()};
     int minIndex {-1};
     for(int i=0; i<m_vsr.size(); i++){
-	double dist {absDist(sr, m_vsr[i])};
+	// double dist {absDist(sr, m_vsr[i])};
+	double dist {absMaxDist(sr, m_vsr[i])};
 	if(dist < minDist){
 	    minDist = dist;
 	    minIndex = i;

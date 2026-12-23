@@ -11,6 +11,7 @@
 #include <string>
 #include <functional>  // for bind()
 #include <cmath> // for INFINITY
+#include <cfloat>  // for DBL_MAX
 
 /** Constructor     *****************************************************************
  * GG (W/m^2), TT (degC)     *******************************************************/
@@ -35,13 +36,13 @@ void StringGroup::distSTCParams(){
     auto gen = std::bind(std::uniform_real_distribution<double>{1.0-m_gc.randSize, 1.0+m_gc.randSize}, std::default_random_engine{1218});
 
     for(int s=0; s < m_gc.S; s++){
-        StringModel sm(m_gc, m_G, m_T);
+        StringModel sm(m_gc, m_G, m_T, false);
         addSM(sm, 1);
         // printf("m_vsm[%d] num=%d m_vsmNumSum=%d\n", s, m_vsmNum[s], m_vsmNumSum);//////////////////////
 
         for(int ll=0; ll < m_gc.L; ll++){
-            // printf("s=%d, l=%d\n", s, l);///////////////////////t
-            Substring ss(m_gc, m_G, m_T);
+            printf("s=%d, l=%d\n", s, ll);///////////////////////t
+            Substring ss(m_gc, m_G, m_T, false);
             AdaptiveModel am(m_gc, m_G, m_T, false, false); // STCparamsChanged=false, doCalc=false
             am.changeSTCParams(gen(), gen(), gen(), gen(), gen(), gen(),
                                !(m_gc.haveGPU));

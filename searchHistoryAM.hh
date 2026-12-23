@@ -51,6 +51,7 @@ public:
     
     int haveSearchResult(SearchResult &sr);
     double absDist(SearchResult &sr1, SearchResult &sr2);
+    double absMaxDist(SearchResult &sr1, SearchResult &sr2);
     int nearestSearchResult(SearchResult &sr, double &minAbsDist);
 };
 

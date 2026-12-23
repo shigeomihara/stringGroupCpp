@@ -42,7 +42,7 @@ public:
     std::vector<int> m_vssNum;
     
     // Constructor
-    StringModel(GlobalConstants &gcc, double GG, double TT);
+    StringModel(GlobalConstants &gcc, double GG, double TT, bool amDoCalc=true);
     
     double getIb0() const{ return m_Ib0; };
     double getVmin() const{ return m_Vmin; };

@@ -14,19 +14,21 @@
 /** Constructor     ****************************************************************
  *  出力：m_gc, m_amInit, m_G, m_T, m_Tkel, m_kT, m_etabVt, m_Ib0, m_lnIb0
  *  関数呼び出し：AdaptiveModelのコンストラクター    *******************************/
-Substring::Substring(GlobalConstants &gcc, double GG, double TT)
-    :m_gc{gcc}, m_amInit{gcc,GG,TT}, m_G{GG}, m_T{TT}{
+Substring::Substring(GlobalConstants &gcc, double GG, double TT, bool amDoCalc)
+    :m_gc{gcc}, m_amInit{gcc,GG,TT,false,amDoCalc}, m_G{GG}, m_T{TT}{
     m_Tkel = TT+273.15;
     m_kT = 1.380649E-23*m_Tkel;
     m_etabVt = 1.1*m_kT/1.602176634E-19;
     m_Ib0 = m_gc.IscSTC*(1.0+m_gc.alphaSc*(TT-25.0))/( exp(0.6/(m_etabVt))-1.0 );
     m_lnIb0 = log(m_Ib0);
 
-    m_ImaxMax = m_amInit.getImax();  // Mar.4,2026
-    m_VmaxInit = m_amInit.getVmax();
-    m_VmaxSum = m_VmaxInit*m_gc.Ns_sub;  // Mar.4,2026
-    m_ImaxMin = m_amInit.getImax();  // Mar.4,2026
-    m_nVmin = m_gc.Ns_sub*m_amInit.getVmin();
+    if(amDoCalc){
+	m_ImaxMax = m_amInit.getImax();  // Mar.4,2026
+	m_VmaxInit = m_amInit.getVmax();
+	m_VmaxSum = m_VmaxInit*m_gc.Ns_sub;  // Mar.4,2026
+	m_ImaxMin = m_amInit.getImax();  // Mar.4,2026
+	m_nVmin = m_gc.Ns_sub*m_amInit.getVmin();
+    }
     
     m_VbMin = -m_etabVt*std::log(m_IbMax/m_Ib0+1.0);
     m_VbypassDiodeOn = -m_etabVt*log(1.0E-3/m_Ib0 +1);  // 1mA以上ならオンとみなす

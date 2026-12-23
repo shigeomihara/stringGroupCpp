@@ -12,23 +12,25 @@
  *  出力： m_gc, m_G, m_T, m_ssInit, m_Ib0, m_etabVt, m_IscSub, m_Vmin, m_Vmax
  *  関数呼び出し： Substring::getIb0, Substring::getEtabVt, Substring::getIsc
  *                 getV     ********************************************************/
-StringModel::StringModel(GlobalConstants &gcc, double GG, double TT): m_gc{gcc}, m_G{GG}, m_T{TT},
-								   m_ssInit{gcc, GG, TT}{
+StringModel::StringModel(GlobalConstants &gcc, double GG, double TT, bool amDoCalc): m_gc{gcc}, m_G{GG}, m_T{TT},
+										     m_ssInit{gcc, GG, TT, amDoCalc}{
     m_Ib0 = m_ssInit.getIb0();
     m_etabVt = m_ssInit.getEtabVt();
 
     m_IscSub = m_ssInit.getI(0.0);
     m_mIb099 = -0.99999*m_Ib0;
     m_IscSub2 = 2.0*m_IscSub;
-    
-    try{
-	m_Vmin = getV(2.0*m_IscSub);
-	m_Vmax = getV(m_mIb099);
-    }catch(std::exception e){
-	std::cout << e.what() << "-->StringModel::StringModel\n";
-	exit(0);//////////////t
-    }
 
+    if(amDoCalc){
+	try{
+	    m_Vmin = getV(2.0*m_IscSub);
+	    m_Vmax = getV(m_mIb099);
+	}catch(std::exception e){
+	    std::cout << e.what() << "-->StringModel::StringModel\n";
+	    exit(0);//////////////t
+	}
+    }
+    
     // // printf("vss_size=%d, L=%d\n", m_vss.size(), m_gc.L);////////////////////////////////
     // std::cout << "StringModel Vmin=" << m_Vmin << " Vmax=" << m_Vmax << std::endl;////////////
 }

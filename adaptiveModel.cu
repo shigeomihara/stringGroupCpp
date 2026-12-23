@@ -349,9 +349,10 @@ double AdaptiveModel::calc(){
         //	       minIndex, Emin);//////////////////////////t
         saveSearchResult = false;
         
-    }else if(minDist < 0.003*5.0
-             // && calcRh(m_gc.sh.m_vsr[minIndex].Rs,
-             //           m_gc.sh.m_vsr[minIndex].eta) >= 0.0
+    // }else if(minDist < 0.003*5.0
+    }else if(minDist < 0.003    // searchHistory absMaxDist
+             && calcRh(m_gc.sh.m_vsr[minIndex].Rs,
+                       m_gc.sh.m_vsr[minIndex].eta) >= 0.0
         ){
         printf("calcLM(), ");/////////////////////////t
         m_Rs = m_gc.sh.m_vsr[minIndex].Rs;
@@ -387,7 +388,7 @@ double AdaptiveModel::calc(){
         }
     }
     
-    // printf("AdaptiveModel::calc(), Emin=%g, Rs=%g, eta=%g, Rh=%g, I0=%g, Iph=%g, m_vsr.size()=%zd\n", Emin, m_Rs, m_eta, m_Rh, m_I0, m_Iph, m_gc.sh.m_vsr.size());/////////////////////t
+    printf("AdaptiveModel::calc(), Emin=%g, Rs=%g, eta=%g, Rh=%g, I0=%g, Iph=%g, m_vsr.size()=%zd\n", Emin, m_Rs, m_eta, m_Rh, m_I0, m_Iph, m_gc.sh.m_vsr.size());/////////////////////t
 
     return Emin;
 }
@@ -851,7 +852,7 @@ __global__ void Search(double *d_Rs0nth, double *d_eta0nth,
  *  出力：Rs0, Rs1, eta0, eta1, I0, Iph
  *  関数呼び出し：SearchNoGPU, calcI0, calcIph  *************************************/
 double AdaptiveModel::calcNoGPU(){
-    // printf("calcNoGPU\n");///////////////t
+    printf("AdaptiveModel::calcNoGPU\n");///////////////t
     double Emin;
   
     for(int count=0; count<3; count++){  // 探索範囲変更のループ
