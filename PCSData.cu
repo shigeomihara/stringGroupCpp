@@ -23,8 +23,8 @@ void PCSData::readFile(){
 void PCSData::readFileSim(std::string fileName){
     std::fstream ifs {fileName, std::ios_base::in};
     if(!ifs){
-	std::cout << "couldn't open '" << fileName << "' for reading" << std::endl;
-	exit(-1);
+        std::cout << "couldn't open '" << fileName << "' for reading" << std::endl;
+        exit(-1);
     }
 
     std::string str;
@@ -34,17 +34,17 @@ void PCSData::readFileSim(std::string fileName){
     std::cout << str << std::endl;
     
     while(std::getline(ifs, str)){
-	std::vector<std::string> vStr = splitString(str, ',');
-	double Ii = stod(vStr[7]); // 7,8 new!!
-	double Vi = stod(vStr[8]);
-	if(Ii < 10.0 || Vi < 10.0) continue;  // I==0, V==0のことがあるので、読み飛ばす
-	G.push_back(stod(vStr[1]));
-	T.push_back(stod(vStr[2])); 
-	I.push_back(Ii); 
-	V.push_back(Vi); 
-	Time.push_back(vStr[0]); 
+        std::vector<std::string> vStr = splitString(str, ',');
+        double Ii = stod(vStr[7]); // 7,8 new!!
+        double Vi = stod(vStr[8]);
+        if(Ii < 10.0 || Vi < 10.0) continue;  // I==0, V==0のことがあるので、読み飛ばす
+        G.push_back(stod(vStr[1]));
+        T.push_back(stod(vStr[2])); 
+        I.push_back(Ii); 
+        V.push_back(Vi); 
+        Time.push_back(vStr[0]); 
 
-	RsSim.push_back(stod(vStr[10])); 
+        RsSim.push_back(stod(vStr[10])); 
     }
 
     // for(int i=0; i<3; i++){
@@ -56,29 +56,29 @@ void PCSData::readFileSim(std::string fileName){
 void PCSData::readFile(std::string fileName){
     std::fstream ifs {fileName, std::ios_base::in};
     if(!ifs){
-	std::cout << "couldn't open '" << fileName << "' for reading" << std::endl;
-	exit(-1);
+        std::cout << "couldn't open '" << fileName << "' for reading" << std::endl;
+        exit(-1);
     }
 
     std::string str;
     while(std::getline(ifs, str)){
-	// std::cout << str << std::endl;
+        // std::cout << str << std::endl;
 
-	std::vector<std::string> vStr = splitString(str, ' ');
+        std::vector<std::string> vStr = splitString(str, ' ');
 
-	for(int i=0; i<vStr.size(); i++){
-	    // std::cout << vStr[i] << " ";
-	    double Ii = stod(vStr[5]);
-	    double Vi = stod(vStr[7]);
-	    if(Ii < 10.0 || Vi < 10.0) continue;  // I==0, V==0のことがあるので、読み飛ばす
+        for(int i=0; i<vStr.size(); i++){
+            // std::cout << vStr[i] << " ";
+            double Ii = stod(vStr[5]);
+            double Vi = stod(vStr[7]);
+            if(Ii < 10.0 || Vi < 10.0) continue;  // I==0, V==0のことがあるので、読み飛ばす
 
-	    if(i==1) G.push_back(stod(vStr[i])*1000.0);   // W/m^2単位にする
-	    else if(i==3) T.push_back(stod(vStr[i])); 
-	    else if(i==5) I.push_back(Ii); 
-	    else if(i==7) V.push_back(Vi); 
-	    else if(i==9) Time.push_back(vStr[i]); 
-	}
-	// std::cout << std::endl;
+            if(i==1) G.push_back(stod(vStr[i])*1000.0);   // W/m^2単位にする
+            else if(i==3) T.push_back(stod(vStr[i])); 
+            else if(i==5) I.push_back(Ii); 
+            else if(i==7) V.push_back(Vi); 
+            else if(i==9) Time.push_back(vStr[i]); 
+        }
+        // std::cout << std::endl;
     }
 
     // for(int i=0; i<G.size(); i++){
@@ -102,57 +102,57 @@ void PCSData::averageGTIV(){
     double Gsum, Tsum, Isum, Vsum;
     
     for(int i=0; i<G.size(); i++){
-	if(count==0){
-	    Gsum = 0.0;
-	    Tsum = 0.0;
-	    Isum = 0.0;
-	    Vsum = 0.0;
+        if(count==0){
+            Gsum = 0.0;
+            Tsum = 0.0;
+            Isum = 0.0;
+            Vsum = 0.0;
 
-	    dayNow = (splitString(Time[i], '/'))[2];
-	    // std::cout << "dayNow=" << dayNow << std::endl;
-	    TimeNow = Time[i];
-	}
+            dayNow = (splitString(Time[i], '/'))[2];
+            // std::cout << "dayNow=" << dayNow << std::endl;
+            TimeNow = Time[i];
+        }
 
-	day = (splitString(Time[i], '/'))[2];
-	if(day != dayNow){
-	    if(count >= 20){
-		Gave.push_back(Gsum/count);
-		Tave.push_back(Tsum/count);
-		Iave.push_back(Isum/count);
-		Vave.push_back(Vsum/count);
-		TimeAve.push_back(TimeNow);
-	    }
+        day = (splitString(Time[i], '/'))[2];
+        if(day != dayNow){
+            if(count >= 20){
+                Gave.push_back(Gsum/count);
+                Tave.push_back(Tsum/count);
+                Iave.push_back(Isum/count);
+                Vave.push_back(Vsum/count);
+                TimeAve.push_back(TimeNow);
+            }
 
-	    count = 0;
-	    Gsum = 0.0;
-	    Tsum = 0.0;
-	    Isum = 0.0;
-	    Vsum = 0.0;
+            count = 0;
+            Gsum = 0.0;
+            Tsum = 0.0;
+            Isum = 0.0;
+            Vsum = 0.0;
 
-	    dayNow = (splitString(Time[i], '/'))[2];
-	    TimeNow = Time[i];
-	}	    
+            dayNow = (splitString(Time[i], '/'))[2];
+            TimeNow = Time[i];
+        }	    
 	
-	Gsum += G[i];
-	Tsum += T[i];
-	Isum += I[i];
-	Vsum += V[i];
+        Gsum += G[i];
+        Tsum += T[i];
+        Isum += I[i];
+        Vsum += V[i];
 
-	count++;
+        count++;
 
-	// printf("i=%d count=%d Time=%s TimeNow=%s day=%s G=%g T=%g I=%g V=%g\n", i, count, Time[i], TimeNow, day, G[i], T[i], I[i], V[i]);////////////////////////t 
+        // printf("i=%d count=%d Time=%s TimeNow=%s day=%s G=%g T=%g I=%g V=%g\n", i, count, Time[i], TimeNow, day, G[i], T[i], I[i], V[i]);////////////////////////t 
 
-	if(count == 30){
-	    Gave.push_back(Gsum/30.0);
-	    Tave.push_back(Tsum/30.0);
-	    Iave.push_back(Isum/30.0);
-	    Vave.push_back(Vsum/30.0);
-	    TimeAve.push_back(TimeNow);
+        if(count == 30){
+            Gave.push_back(Gsum/30.0);
+            Tave.push_back(Tsum/30.0);
+            Iave.push_back(Isum/30.0);
+            Vave.push_back(Vsum/30.0);
+            TimeAve.push_back(TimeNow);
 
-	    // printf("G=%g T=%g I=%g V=%g Time=%s\n", Gave[Gave.size()-1], Tave[Tave.size()-1], Iave[Iave.size()-1], Vave[Vave.size()-1], TimeNow);////////////////////t 
+            // printf("G=%g T=%g I=%g V=%g Time=%s\n", Gave[Gave.size()-1], Tave[Tave.size()-1], Iave[Iave.size()-1], Vave[Vave.size()-1], TimeNow);////////////////////t 
 
-	    count = 0;
-	}
+            count = 0;
+        }
     }
 
     G.clear();
@@ -175,7 +175,7 @@ void PCSData::makeSimPCSDataPmax(SimPCSData &sd){
 
     RandDouble rand(0.0, 1.0);
     for(int i=0; i<10; i++){
-	printf("%f\n", rand());
+        printf("%f\n", rand());
     }
     exit(0);
     
@@ -186,34 +186,34 @@ void PCSData::makeSimPCSDataPmax(SimPCSData &sd){
     // std::string timeEvent {"2019/5/7/9:5"};
     bool beforeEvent {true};
     for(int n=0; n<G.size(); n++){
-	printf("%s\n", Time[n].c_str());///////////////////////////
+        printf("%s\n", Time[n].c_str());///////////////////////////
 	
-	sg.setGT(G[n], T[n]);
-	exit(0);///////////////////////////////
+        sg.setGT(G[n], T[n]);
+        exit(0);///////////////////////////////
 	
-	if(beforeEvent && Time[n]==timeEvent){
-	    beforeEvent = false;
-	    addFault(sg, G[n], T[n]);
+        if(beforeEvent && Time[n]==timeEvent){
+            beforeEvent = false;
+            addFault(sg, G[n], T[n]);
 
-	    p_am = &(sg.m_vsm[0].m_vss[0].m_vam[0]);
-	}
+            p_am = &(sg.m_vsm[0].m_vss[0].m_vam[0]);
+        }
 	
-	if(beforeEvent == false){
-	    p_am->set5params(10.0, p_am->getEta(), p_am->getRh(), p_am->getI0(),
-			     p_am->getIph());
-	    // p_am->set5params(0.1, p_am->getEta(), p_am->getRh(), p_am->getI0(),
-	    // 		     p_am->getIph());
-	    sg.refreshMaxMin();
-	    // printf("am.Rs=%g\n", p_am->getRs());///////////////////
-	}
+        if(beforeEvent == false){
+            p_am->set5params(10.0, p_am->getEta(), p_am->getRh(), p_am->getI0(),
+                             p_am->getIph());
+            // p_am->set5params(0.1, p_am->getEta(), p_am->getRh(), p_am->getI0(),
+            // 		     p_am->getIph());
+            sg.refreshMaxMin();
+            // printf("am.Rs=%g\n", p_am->getRs());///////////////////
+        }
 	
-	double VmpSim, ImpSim;
-	sg.getPmax(VmpSim, ImpSim);
+        double VmpSim, ImpSim;
+        sg.getPmax(VmpSim, ImpSim);
 
-	fs << G[n] << ", " << T[n] << ", " << I[n] << ", " << V[n]
-	   << ", " << Time[n] << ", " << ImpSim << ", " << VmpSim << std::endl;
+        fs << G[n] << ", " << T[n] << ", " << I[n] << ", " << V[n]
+           << ", " << Time[n] << ", " << ImpSim << ", " << VmpSim << std::endl;
 
-	// if(n==10) break; //////////////////////////////////
+        // if(n==10) break; //////////////////////////////////
     }
     fs.close();
     printf("file 'Dat/GTIVTimeSim.dat' saved.\n");////////////////////////
@@ -277,7 +277,7 @@ void PCSData::makeSimPCSData05Iph(SimPCSData &sd){
             }
 
             p_am->set5params(p_am->getRs(), p_am->getEta(), p_am->getRh(), p_am->getI0(),
-			     IphSim);
+                             IphSim);
             sg.refreshMaxMin();
 	
             double VmpSim, ImpSim;
@@ -376,24 +376,24 @@ void PCSData::makeSimPCSData05(SimPCSData &sd){
     double mul {1.0};
     bool ikkai {false};
     for(int n=0; n<G.size(); n++){
-	// printf("%s\n", Time[n].c_str());///////////////////////////
-	sg.setGT(G[n], T[n]);
+        // printf("%s\n", Time[n].c_str());///////////////////////////
+        sg.setGT(G[n], T[n]);
 
-	double Rs {p_am->getRs()};
-	double RsSim {Rs*mul};
-	p_am->set5params(RsSim, p_am->getEta(), p_am->getRh(), p_am->getI0(),
-			     p_am->getIph());
-	sg.refreshMaxMin();
+        double Rs {p_am->getRs()};
+        double RsSim {Rs*mul};
+        p_am->set5params(RsSim, p_am->getEta(), p_am->getRh(), p_am->getI0(),
+                         p_am->getIph());
+        sg.refreshMaxMin();
 	
-	double VmpSim, ImpSim;
-	sg.getPmax(VmpSim, ImpSim);
+        double VmpSim, ImpSim;
+        sg.getPmax(VmpSim, ImpSim);
 
-	ss.str("");  // clear ss
-	ss << Time[n] << ", " << G[n] << ", " << T[n] << ", " << I[n] << ", " << V[n]
-	   << ", " << ImpSim << ", " << VmpSim << ", " << Rs << ", " << RsSim
-	   << ", " << mul << std::endl;
-	fs << ss.str();
-	std::cout << ss.str();
+        ss.str("");  // clear ss
+        ss << Time[n] << ", " << G[n] << ", " << T[n] << ", " << I[n] << ", " << V[n]
+           << ", " << ImpSim << ", " << VmpSim << ", " << Rs << ", " << RsSim
+           << ", " << mul << std::endl;
+        fs << ss.str();
+        std::cout << ss.str();
 
         if(n<nTest){
             mul *= rate;
@@ -410,7 +410,7 @@ void PCSData::makeSimPCSData05(SimPCSData &sd){
             }
         }
             
-	// if(n==10) break; //////////////////////////////////
+        // if(n==10) break; //////////////////////////////////
     }
     fs.close();
     printf("file 'Dat/GTIVTimeSim.dat' saved.\n");////////////////////////
@@ -443,33 +443,33 @@ void PCSData::makeSimPCSData05RsValue(SimPCSData &sd){
 
     double RsSim {initialValue};
     for(int n=0; n<G.size(); n++){
-	// printf("%s\n", Time[n].c_str());///////////////////////////
-	sg.setGT(G[n], T[n]);
+        // printf("%s\n", Time[n].c_str());///////////////////////////
+        sg.setGT(G[n], T[n]);
 
-	sg.refreshMaxMin();
+        sg.refreshMaxMin();
 	
-	double Vmp, Imp;
-	sg.getPmax(Vmp, Imp);
+        double Vmp, Imp;
+        sg.getPmax(Vmp, Imp);
         
-	double Rs {p_am->getRs()};
-	p_am->set5params(RsSim, p_am->getEta(), p_am->getRh(), p_am->getI0(),
-			     p_am->getIph());
-	sg.refreshMaxMin();
+        double Rs {p_am->getRs()};
+        p_am->set5params(RsSim, p_am->getEta(), p_am->getRh(), p_am->getI0(),
+                         p_am->getIph());
+        sg.refreshMaxMin();
 	
-	double VmpSim, ImpSim;
-	sg.getPmax(VmpSim, ImpSim);
+        double VmpSim, ImpSim;
+        sg.getPmax(VmpSim, ImpSim);
 
-	ss.str("");  // clear ss
-	ss << Time[n] << ", " << G[n] << ", " << T[n] << ", " << I[n] << ", " << V[n]
-	   << ", " << Imp<< ", " << Vmp<< ", " << ImpSim << ", " << VmpSim << ", "
+        ss.str("");  // clear ss
+        ss << Time[n] << ", " << G[n] << ", " << T[n] << ", " << I[n] << ", " << V[n]
+           << ", " << Imp<< ", " << Vmp<< ", " << ImpSim << ", " << VmpSim << ", "
            << Rs << ", " << RsSim
-	   << std::endl;
-	fs << ss.str();
-	std::cout << ss.str();
+           << std::endl;
+        fs << ss.str();
+        std::cout << ss.str();
 
-	RsSim *= rate;
-	if (RsSim > finalValue){
-	    RsSim = initialValue;
+        RsSim *= rate;
+        if (RsSim > finalValue){
+            RsSim = initialValue;
         }
     }
     fs.close();
@@ -502,7 +502,7 @@ void PCSData::makeSimPCSData05RsValue1patu(SimPCSData &sd){
     myCal_1patu_start.set(str);
     
     MyCalendar myCal_1patu;
-    str = "2019/5/26/10:00";
+    str = "2019/5/27/8:00";
     myCal_1patu.set(str);
     // myCal_1patu.print();
 
@@ -514,47 +514,51 @@ void PCSData::makeSimPCSData05RsValue1patu(SimPCSData &sd){
     std::cout << ss.str();
 
     double RsSim {initialValue};
+    bool first {true};
+    bool done {false};
     for(int n=0; n<G.size(); n++){
-	printf("%s\n", Time[n].c_str());///////////////////////////
+    // for(int n=G.size()/16*13; n<G.size(); n++){
+        // printf("%s\n", Time[n].c_str());///////////////////////////
         MyCalendar myCal;
         myCal.set(Time[n]);
         // myCal.print();
             
-	sg.setGT(G[n], T[n]);
+        sg.setGT(G[n], T[n]);
 
-	sg.refreshMaxMin();
+        sg.refreshMaxMin();
 	
-	double Vmp, Imp;
-	sg.getPmax(Vmp, Imp);
+        double Vmp, Imp;
+        sg.getPmax(Vmp, Imp);
 
-	double Rs {p_am->getRs()};
-	p_am->set5params(RsSim, p_am->getEta(), p_am->getRh(), p_am->getI0(),
-			     p_am->getIph());
-	sg.refreshMaxMin();
+        double Rs {p_am->getRs()};
+        p_am->set5params(RsSim, p_am->getEta(), p_am->getRh(), p_am->getI0(),
+                         p_am->getIph());
+        sg.refreshMaxMin();
 	
-	double VmpSim, ImpSim;
-	sg.getPmax(VmpSim, ImpSim);
+        double VmpSim, ImpSim;
+        sg.getPmax(VmpSim, ImpSim);
 
-	ss.str("");  // clear ss
-	ss << Time[n] << ", " << G[n] << ", " << T[n] << ", " << I[n] << ", " << V[n]
-	   << ", " << Imp<< ", " << Vmp<< ", " << ImpSim << ", " << VmpSim << ", "
+        ss.str("");  // clear ss
+        ss << Time[n] << ", " << G[n] << ", " << T[n] << ", " << I[n] << ", " << V[n]
+           << ", " << Imp<< ", " << Vmp<< ", " << ImpSim << ", " << VmpSim << ", "
            << Rs << ", " << RsSim
-	   << std::endl;
-	fs << ss.str();
-	std::cout << ss.str();
+           << std::endl;
+        fs << ss.str();
+        std::cout << ss.str();
 
-        bool first {true};
-        bool done {false};
         if(myCal.before(myCal_1patu_start)){
+            // printf("before\n");//////////
             RsSim *= rate;
             if (RsSim > finalValue){
                 RsSim = initialValue;
             }
         }else{
             if(first){
+                // printf("first\n");//////////////////////
                 RsSim = initialValue;
                 first = false;
             }else if(myCal.after(myCal_1patu) && done==false){
+                // printf("after\n");//////////////////////
                 RsSim *= rate;
                 if (RsSim > finalValue){
                     RsSim = initialValue;
@@ -615,24 +619,24 @@ std::vector<std::string> PCSData::splitString(std::string str, char c){
     bool final = false;
     
     while(true){
-	int i1 = str.find_first_of(c, i0);
+        int i1 = str.find_first_of(c, i0);
 
-	if(i0==i1){   // 最初の文字がスペース
-	    i0 = i1+1;
-	    continue;
-	}else if(i1 == std::string::npos){
-	    i1 = str.size();
-	    final = true;
-	}
+        if(i0==i1){   // 最初の文字がスペース
+            i0 = i1+1;
+            continue;
+        }else if(i1 == std::string::npos){
+            i1 = str.size();
+            final = true;
+        }
 	
-	std::string subStr {str, i0, i1-i0};
-	ret.push_back(subStr);
+        std::string subStr {str, i0, i1-i0};
+        ret.push_back(subStr);
 	
-	// std::cout << "i0= " << i0 << " i1= " << i1 << " " << subStr << std::endl;
+        // std::cout << "i0= " << i0 << " i1= " << i1 << " " << subStr << std::endl;
 
-	i0 = i1+1;
+        i0 = i1+1;
 
-	if(final) break;
+        if(final) break;
     }
 
     return ret;
