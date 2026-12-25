@@ -14,19 +14,22 @@ OBJ=obj
 # #Aorus PC
 # OPTIONS= -ccbin "C:\Program Files (x86)\Microsoft Visual Studio\2019\Enterprise\VC\Tools\MSVC\14.29.30133\bin\Hostx86\x64"
 
-# naoki PC (PowerShell must be used, not Git bash)
-OPTIONS= -ccbin "C:\Program Files\Microsoft Visual Studio\2022\Professional\VC\Tools\MSVC\14.44.35207\bin\Hostx86\x64" -Xcompiler "/wd 4819" -diag-suppress 221 --std c++17
+# # naoki PC (PowerShell must be used, not Git bash)
+# OPTIONS= -ccbin "C:\Program Files\Microsoft Visual Studio\2022\Professional\VC\Tools\MSVC\14.44.35207\bin\Hostx86\x64" -Xcompiler "/wd 4819" -diag-suppress 221 --std c++17
 
 # # MSI PC (PowerShell must be used, not Git bash)
 # OPTIONS= -ccbin "C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Tools\MSVC\14.50.35717\bin\Hostx86\x64" -Xcompiler /Zc:preprocessor -Xcompiler "/wd 4819" --std c++17 -diag-suppress 221
 
-# for Ubuntu
-# 1. Do first "make cp"
-CC=g++
-OPTIONS= -D UBUNTU
-EXE=./main
-EXT=cpp
-OBJ=o
+# MSICorei5 PC (PowerShell must be used, not Git bash)
+OPTIONS= -ccbin "C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\bin\Hostx86\x64" -Xcompiler /Zc:preprocessor -Xcompiler "/wd 4819" --std c++17
+
+# # for Ubuntu
+# # 1. Do first "make cp"
+# CC=g++
+# OPTIONS= -D UBUNTU
+# EXE=./main
+# EXT=cpp
+# OBJ=o
 
 SRCS=main.${EXT} PCSData.${EXT} LambertWhara.${EXT} adaptiveModel.${EXT} substring.${EXT} stringModel.${EXT} stringGroup.${EXT} globalConstants.${EXT} searchHistoryAM.${EXT} myCalendar.${EXT} ludcmp.${EXT}
 OBJS=$(SRCS:.${EXT}=.${OBJ})

@@ -36,13 +36,13 @@ void StringGroup::distSTCParams(){
     auto gen = std::bind(std::uniform_real_distribution<double>{1.0-m_gc.randSize, 1.0+m_gc.randSize}, std::default_random_engine{1218});
 
     for(int s=0; s < m_gc.S; s++){
-        StringModel sm(m_gc, m_G, m_T, false);
+        StringModel sm(m_gc, m_G, m_T);
         addSM(sm, 1);
         // printf("m_vsm[%d] num=%d m_vsmNumSum=%d\n", s, m_vsmNum[s], m_vsmNumSum);//////////////////////
 
         for(int ll=0; ll < m_gc.L; ll++){
             printf("s=%d, l=%d\n", s, ll);///////////////////////t
-            Substring ss(m_gc, m_G, m_T, false);
+            Substring ss(m_gc, m_G, m_T);
             AdaptiveModel am(m_gc, m_G, m_T, false, false); // STCparamsChanged=false, doCalc=false
             am.changeSTCParams(gen(), gen(), gen(), gen(), gen(), gen(),
                                !(m_gc.haveGPU));
@@ -63,20 +63,20 @@ void StringGroup::amCalcGPU(){
     std::vector<SLPair> vsl;  // (s,l)'s for which calcLM by GPU will be done
     std::vector<ArgsForCalcLM> vafcLM;
     
-    std::vector<SLPair> vsl_noGPU;  // (s,l)'s for which calcLM by GPU won't be done
+    std::vector<SLPair> vsl_calc;  // (s,l)'s for which calcLM by GPU won't be done
 
     // int count {0};//////////////////
     for(int s=0; s<m_vsm.size(); s++){
         for(int l=0; l<m_vsm[s].m_vss.size(); l++){
-            printf("amCalcGPU: s=%d, l=%d\n", s, l);//////////////////t
+            // printf("amCalcGPU: s=%d, l=%d\n", s, l);//////////////////t
             int minIndex;
             double minDist = m_vsm[s].m_vss[l].m_vam[0].calcSR(minIndex);
             SLPair sl {s, l, minIndex};
             
             if(minDist > 0.0 && minDist < 0.003*5.0
-               // && m_vsm[s].m_vss[l].m_vam[0].calcRh(m_gc.sh.m_vsr[minIndex].Rs,
-               //                                      m_gc.sh.m_vsr[minIndex].eta) >= 0.0
-                ){
+// && m_vsm[s].m_vss[l].m_vam[0].calcRh(m_gc.sh.m_vsr[minIndex].Rs,
+//                                      m_gc.sh.m_vsr[minIndex].eta) >= 0.0
+	      ){
                 vsl.push_back(sl);
 		
                 ArgsForCalcLM afcLM;
@@ -85,7 +85,7 @@ void StringGroup::amCalcGPU(){
                 afcLM.eta = m_gc.sh.m_vsr[minIndex].eta;
                 vafcLM.push_back(afcLM);
             }else if(minDist > 0.0){
-                vsl_noGPU.push_back(sl);
+                vsl_calc.push_back(sl);
                 
                 // double Emin;
                 // if(m_gc.haveGPU) Emin = m_vsm[s].m_vss[l].m_vam[0].meshSearch();
@@ -251,7 +251,7 @@ void StringGroup::amCalcGPU(){
                 m_gc.sh.m_vsr.push_back(sr);  // save a search result in the history
             }
         }else{
-            vsl_noGPU.push_back(vsl[i]);
+            vsl_calc.push_back(vsl[i]);
             // // meshSearch
             // printf("StringGroup::amCalcGPU s=%d, l=%d result bad --> do AdaptiveModel::calc()\n", vsl[i].s, vsl[i].l);//////////////////////t
             // m_vsm[vsl[i].s].m_vss[vsl[i].l].m_vam[0].calc();
@@ -278,7 +278,7 @@ void StringGroup::amCalcGPU(){
 
     for(int s=0; s<m_vsm.size(); s++){
         for(int ll=0; ll<m_vsm[s].m_vss.size(); ll++){
-            if(haveSL(vsl_noGPU, s, ll)){
+            if(haveSL(vsl_calc, s, ll)){
                 printf("s=%d, l=%d do AdaptiveModel::calc()\n", s, ll);//////////////////t
                 m_vsm[s].m_vss[ll].m_vam[0].calc();
             }
@@ -372,7 +372,7 @@ __global__ void CalcLM_GPU(double *d_Rs, double *d_eta, double *d_Voc, double *d
             if(RsTmp >= 0.0 && etaTmp > 0.0
                && CalcE_GPU(RsTmp, etaTmp, Voc, Isc, Vmp, Imp, Tkel, NsVt, W01, W02,
                             absA0, absB0, alphaSc, betaOc, gammaMp, etad) < E
-                ){
+	      ){
                 lambda *= 0.1;
                 break;
             }else{
@@ -669,7 +669,7 @@ void CalcLM_NoGPU(int idx, double *h_Rs, double *h_eta, double *h_Voc, double *h
             if(RsTmp >= 0.0 && etaTmp > 0.0
                && CalcE_NoGPU(RsTmp, etaTmp, Voc, Isc, Vmp, Imp, Tkel, NsVt, W01, W02,
                               absA0, absB0, alphaSc, betaOc, gammaMp, etad) < E
-                ){
+	      ){
                 lambda *= 0.1;
                 break;
             }else{
@@ -916,11 +916,6 @@ void StringGroup::setGT(double G, double T, bool doAmCalc){
     m_G = G;
     m_T = T;
 
-    for(int i=0; i<m_vsm.size(); i++){
-        // printf("String %d\n", i);///////////////////////////////t
-        m_vsm[i].setGT(G, T, doAmCalc);
-    }
-    
     if(m_vsmNumSum < m_gc.S){
         m_smInit.setGT(G, T, doAmCalc);
         m_Ib0 = m_smInit.getIb0();
@@ -928,6 +923,11 @@ void StringGroup::setGT(double G, double T, bool doAmCalc){
         m_Ib0 = m_vsm[0].getIb0();
     }
 
+    for(int i=0; i<m_vsm.size(); i++){
+        // printf("String %d\n", i);///////////////////////////////t
+        m_vsm[i].setGT(G, T, doAmCalc);
+    }
+    
     m_Ib0sg = m_gc.S*m_Ib0;
 
     // m_Vmin = m_smInit.getVmin();
@@ -952,7 +952,7 @@ void StringGroup::refreshMaxMin(){
         m_Vmax = m_smInit.getVmax();
     }else{
         m_Vmin = -100.0;   // Vmin = max Vmin_i !!
-        m_Vmin = -100.0;
+        // m_Vmin = -100.0;
     }
     
     for(int i=0; i<m_vsm.size(); i++) m_vsm[i].refreshMaxMin();
@@ -1016,8 +1016,8 @@ void StringGroup::paramEstim2(double GG[], double TT[], double II[], double VV[]
     refreshMaxMin();
     double Iam = m_vsm[0].m_vss[0].m_vam[0].getI(0.4);
     printf("G=400.0, T=40.0, Iam=%g\n", Iam);
-    // I[0] = getI(VV[0]);
-    // printf("G=400,  I=%g, V=%g\n", I[0], VV[0]);
+    I[0] = getI(VV[0]);
+    printf("G=400,  I=%g, V=%g\n", I[0], VV[0]);
     
     // for(int k=0; k < m_gc.K; k++){
     //     setGT(GG[k], TT[k], doAmCalc);

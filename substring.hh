@@ -61,7 +61,7 @@ public:
     std::vector<AdaptiveModel> m_vam;
     std::vector<int> m_vamNum;
     // Constructor
-    Substring(GlobalConstants &gcc, double GG, double TT, bool amDoCalc=true);
+    Substring(GlobalConstants &gcc, double GG, double TT);
     
     Substring(GlobalConstants gcc, double GG, double TT,
 	      double IscSTC, double VocSTC, double ImpSTC, double VmpSTC);

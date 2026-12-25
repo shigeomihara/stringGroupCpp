@@ -143,7 +143,7 @@ int main(void){
 	std::cout << "#   maxThreadsPerBlock: " << prop.maxThreadsPerBlock << std::endl;
     }
 #endif
-    
+
     GlobalConstants gc(haveGPU);
     
     auto start = std::chrono::system_clock::now();
@@ -155,7 +155,8 @@ int main(void){
     // pd.readFile("Dat/GTIVTime201905G03.dat");
     // // pd.makeSimPCSData05(spd);
     // // pd.makeSimPCSData05Iph(spd);
-    // pd.makeSimPCSData05RsValue(spd);
+    // // pd.makeSimPCSData05RsValue(spd);
+    // pd.makeSimPCSData05RsValue1patu(spd);
 
     stringGroupParamEstim2(gc);
     
@@ -245,29 +246,28 @@ void stringGroupParamEstim2(GlobalConstants &gc){
     printf("stringGroupParamEstim2\n");/////////////////////t
     StringGroup sg {gc, 1000.0, 25.0};
     sg.distSTCParams();
-    //    exit(0);//////////////////t
 
-    PCSData pd(gc);
-    // pd.readFileSim("Dat/GTIVTimeSim_201905_Iph_2.dat");
-    pd.readFileSim("Dat/GTIVTimeSim_Rs_Value.dat");  // Rs
+    // PCSData pd(gc);
+    // // pd.readFileSim("Dat/GTIVTimeSim_201905_Iph_2.dat");
+    // pd.readFileSim("Dat/GTIVTimeSim_Rs_Value.dat");  // Rs
 
-    double G[GlobalConstants::K], T[GlobalConstants::K];
-    double I[GlobalConstants::K], V[GlobalConstants::K];
-    std::string Time[GlobalConstants::K];
+    // double G[GlobalConstants::K], T[GlobalConstants::K];
+    // double I[GlobalConstants::K], V[GlobalConstants::K];
+    // std::string Time[GlobalConstants::K];
 
-    for(int i=0; i<=pd.G.size()-gc.K; i+=gc.K){
-        for(int k=0; k<gc.K; k++){
-            G[k] = pd.G[i+k];
-            T[k] = pd.T[i+k];
-            I[k] = pd.I[i+k];
-            V[k] = pd.V[i+k];
-            Time[k] = pd.Time[i+k];
+    // for(int i=0; i<=pd.G.size()-gc.K; i+=gc.K){
+    //     for(int k=0; k<gc.K; k++){
+    //         G[k] = pd.G[i+k];
+    //         T[k] = pd.T[i+k];
+    //         I[k] = pd.I[i+k];
+    //         V[k] = pd.V[i+k];
+    //         Time[k] = pd.Time[i+k];
 	    
-            printf("k=%d, %s G=%g, T=%g, I=%g, V=%g\n", k, Time[k].c_str(), G[k], T[k], I[k], V[k]);//////////t
-        }
+    //         printf("k=%d, %s G=%g, T=%g, I=%g, V=%g\n", k, Time[k].c_str(), G[k], T[k], I[k], V[k]);//////////t
+    //     }
 	
-        sg.paramEstim2(G, T, I, V, Time);
-    }	
+    //     sg.paramEstim2(G, T, I, V, Time);
+    // }	
 }
 
 /**************  ******************/
@@ -341,6 +341,7 @@ private:
     void makeSimPCSData05(SimPCSData &sd);
     void makeSimPCSData05Iph(SimPCSData &sd);
     void makeSimPCSData05RsValue(SimPCSData &sd);
+    void makeSimPCSData05RsValue1patu(SimPCSData &sd);
     void addFault(StringGroup &sg, const double G, const double T);
     void deployFaultCells(StringGroup &sg, double rate, const double G, const double T);
     void getRandomTimes(MyCalendar myCal[]);
@@ -374,8 +375,8 @@ void PCSData::readFile(){
 void PCSData::readFileSim(std::string fileName){
     std::fstream ifs {fileName, std::ios_base::in};
     if(!ifs){
-	std::cout << "couldn't open '" << fileName << "' for reading" << std::endl;
-	exit(-1);
+        std::cout << "couldn't open '" << fileName << "' for reading" << std::endl;
+        exit(-1);
     }
 
     std::string str;
@@ -385,17 +386,17 @@ void PCSData::readFileSim(std::string fileName){
     std::cout << str << std::endl;
     
     while(std::getline(ifs, str)){
-	std::vector<std::string> vStr = splitString(str, ',');
-	double Ii = stod(vStr[7]); // 7,8 new!!
-	double Vi = stod(vStr[8]);
-	if(Ii < 10.0 || Vi < 10.0) continue;  // I==0, V==0のことがあるので、読み飛ばす
-	G.push_back(stod(vStr[1]));
-	T.push_back(stod(vStr[2])); 
-	I.push_back(Ii); 
-	V.push_back(Vi); 
-	Time.push_back(vStr[0]); 
+        std::vector<std::string> vStr = splitString(str, ',');
+        double Ii = stod(vStr[7]); // 7,8 new!!
+        double Vi = stod(vStr[8]);
+        if(Ii < 10.0 || Vi < 10.0) continue;  // I==0, V==0のことがあるので、読み飛ばす
+        G.push_back(stod(vStr[1]));
+        T.push_back(stod(vStr[2])); 
+        I.push_back(Ii); 
+        V.push_back(Vi); 
+        Time.push_back(vStr[0]); 
 
-	RsSim.push_back(stod(vStr[10])); 
+        RsSim.push_back(stod(vStr[10])); 
     }
 
     // for(int i=0; i<3; i++){
@@ -407,29 +408,29 @@ void PCSData::readFileSim(std::string fileName){
 void PCSData::readFile(std::string fileName){
     std::fstream ifs {fileName, std::ios_base::in};
     if(!ifs){
-	std::cout << "couldn't open '" << fileName << "' for reading" << std::endl;
-	exit(-1);
+        std::cout << "couldn't open '" << fileName << "' for reading" << std::endl;
+        exit(-1);
     }
 
     std::string str;
     while(std::getline(ifs, str)){
-	// std::cout << str << std::endl;
+        // std::cout << str << std::endl;
 
-	std::vector<std::string> vStr = splitString(str, ' ');
+        std::vector<std::string> vStr = splitString(str, ' ');
 
-	for(int i=0; i<vStr.size(); i++){
-	    // std::cout << vStr[i] << " ";
-	    double Ii = stod(vStr[5]);
-	    double Vi = stod(vStr[7]);
-	    if(Ii < 10.0 || Vi < 10.0) continue;  // I==0, V==0のことがあるので、読み飛ばす
+        for(int i=0; i<vStr.size(); i++){
+            // std::cout << vStr[i] << " ";
+            double Ii = stod(vStr[5]);
+            double Vi = stod(vStr[7]);
+            if(Ii < 10.0 || Vi < 10.0) continue;  // I==0, V==0のことがあるので、読み飛ばす
 
-	    if(i==1) G.push_back(stod(vStr[i])*1000.0);   // W/m^2単位にする
-	    else if(i==3) T.push_back(stod(vStr[i])); 
-	    else if(i==5) I.push_back(Ii); 
-	    else if(i==7) V.push_back(Vi); 
-	    else if(i==9) Time.push_back(vStr[i]); 
-	}
-	// std::cout << std::endl;
+            if(i==1) G.push_back(stod(vStr[i])*1000.0);   // W/m^2単位にする
+            else if(i==3) T.push_back(stod(vStr[i])); 
+            else if(i==5) I.push_back(Ii); 
+            else if(i==7) V.push_back(Vi); 
+            else if(i==9) Time.push_back(vStr[i]); 
+        }
+        // std::cout << std::endl;
     }
 
     // for(int i=0; i<G.size(); i++){
@@ -453,57 +454,57 @@ void PCSData::averageGTIV(){
     double Gsum, Tsum, Isum, Vsum;
     
     for(int i=0; i<G.size(); i++){
-	if(count==0){
-	    Gsum = 0.0;
-	    Tsum = 0.0;
-	    Isum = 0.0;
-	    Vsum = 0.0;
+        if(count==0){
+            Gsum = 0.0;
+            Tsum = 0.0;
+            Isum = 0.0;
+            Vsum = 0.0;
 
-	    dayNow = (splitString(Time[i], '/'))[2];
-	    // std::cout << "dayNow=" << dayNow << std::endl;
-	    TimeNow = Time[i];
-	}
+            dayNow = (splitString(Time[i], '/'))[2];
+            // std::cout << "dayNow=" << dayNow << std::endl;
+            TimeNow = Time[i];
+        }
 
-	day = (splitString(Time[i], '/'))[2];
-	if(day != dayNow){
-	    if(count >= 20){
-		Gave.push_back(Gsum/count);
-		Tave.push_back(Tsum/count);
-		Iave.push_back(Isum/count);
-		Vave.push_back(Vsum/count);
-		TimeAve.push_back(TimeNow);
-	    }
+        day = (splitString(Time[i], '/'))[2];
+        if(day != dayNow){
+            if(count >= 20){
+                Gave.push_back(Gsum/count);
+                Tave.push_back(Tsum/count);
+                Iave.push_back(Isum/count);
+                Vave.push_back(Vsum/count);
+                TimeAve.push_back(TimeNow);
+            }
 
-	    count = 0;
-	    Gsum = 0.0;
-	    Tsum = 0.0;
-	    Isum = 0.0;
-	    Vsum = 0.0;
+            count = 0;
+            Gsum = 0.0;
+            Tsum = 0.0;
+            Isum = 0.0;
+            Vsum = 0.0;
 
-	    dayNow = (splitString(Time[i], '/'))[2];
-	    TimeNow = Time[i];
-	}	    
+            dayNow = (splitString(Time[i], '/'))[2];
+            TimeNow = Time[i];
+        }	    
 	
-	Gsum += G[i];
-	Tsum += T[i];
-	Isum += I[i];
-	Vsum += V[i];
+        Gsum += G[i];
+        Tsum += T[i];
+        Isum += I[i];
+        Vsum += V[i];
 
-	count++;
+        count++;
 
-	// printf("i=%d count=%d Time=%s TimeNow=%s day=%s G=%g T=%g I=%g V=%g\n", i, count, Time[i], TimeNow, day, G[i], T[i], I[i], V[i]);////////////////////////t 
+        // printf("i=%d count=%d Time=%s TimeNow=%s day=%s G=%g T=%g I=%g V=%g\n", i, count, Time[i], TimeNow, day, G[i], T[i], I[i], V[i]);////////////////////////t 
 
-	if(count == 30){
-	    Gave.push_back(Gsum/30.0);
-	    Tave.push_back(Tsum/30.0);
-	    Iave.push_back(Isum/30.0);
-	    Vave.push_back(Vsum/30.0);
-	    TimeAve.push_back(TimeNow);
+        if(count == 30){
+            Gave.push_back(Gsum/30.0);
+            Tave.push_back(Tsum/30.0);
+            Iave.push_back(Isum/30.0);
+            Vave.push_back(Vsum/30.0);
+            TimeAve.push_back(TimeNow);
 
-	    // printf("G=%g T=%g I=%g V=%g Time=%s\n", Gave[Gave.size()-1], Tave[Tave.size()-1], Iave[Iave.size()-1], Vave[Vave.size()-1], TimeNow);////////////////////t 
+            // printf("G=%g T=%g I=%g V=%g Time=%s\n", Gave[Gave.size()-1], Tave[Tave.size()-1], Iave[Iave.size()-1], Vave[Vave.size()-1], TimeNow);////////////////////t 
 
-	    count = 0;
-	}
+            count = 0;
+        }
     }
 
     G.clear();
@@ -526,7 +527,7 @@ void PCSData::makeSimPCSDataPmax(SimPCSData &sd){
 
     RandDouble rand(0.0, 1.0);
     for(int i=0; i<10; i++){
-	printf("%f\n", rand());
+        printf("%f\n", rand());
     }
     exit(0);
     
@@ -537,34 +538,34 @@ void PCSData::makeSimPCSDataPmax(SimPCSData &sd){
     // std::string timeEvent {"2019/5/7/9:5"};
     bool beforeEvent {true};
     for(int n=0; n<G.size(); n++){
-	printf("%s\n", Time[n].c_str());///////////////////////////
+        printf("%s\n", Time[n].c_str());///////////////////////////
 	
-	sg.setGT(G[n], T[n]);
-	exit(0);///////////////////////////////
+        sg.setGT(G[n], T[n]);
+        exit(0);///////////////////////////////
 	
-	if(beforeEvent && Time[n]==timeEvent){
-	    beforeEvent = false;
-	    addFault(sg, G[n], T[n]);
+        if(beforeEvent && Time[n]==timeEvent){
+            beforeEvent = false;
+            addFault(sg, G[n], T[n]);
 
-	    p_am = &(sg.m_vsm[0].m_vss[0].m_vam[0]);
-	}
+            p_am = &(sg.m_vsm[0].m_vss[0].m_vam[0]);
+        }
 	
-	if(beforeEvent == false){
-	    p_am->set5params(10.0, p_am->getEta(), p_am->getRh(), p_am->getI0(),
-			     p_am->getIph());
-	    // p_am->set5params(0.1, p_am->getEta(), p_am->getRh(), p_am->getI0(),
-	    // 		     p_am->getIph());
-	    sg.refreshMaxMin();
-	    // printf("am.Rs=%g\n", p_am->getRs());///////////////////
-	}
+        if(beforeEvent == false){
+            p_am->set5params(10.0, p_am->getEta(), p_am->getRh(), p_am->getI0(),
+                             p_am->getIph());
+            // p_am->set5params(0.1, p_am->getEta(), p_am->getRh(), p_am->getI0(),
+            // 		     p_am->getIph());
+            sg.refreshMaxMin();
+            // printf("am.Rs=%g\n", p_am->getRs());///////////////////
+        }
 	
-	double VmpSim, ImpSim;
-	sg.getPmax(VmpSim, ImpSim);
+        double VmpSim, ImpSim;
+        sg.getPmax(VmpSim, ImpSim);
 
-	fs << G[n] << ", " << T[n] << ", " << I[n] << ", " << V[n]
-	   << ", " << Time[n] << ", " << ImpSim << ", " << VmpSim << std::endl;
+        fs << G[n] << ", " << T[n] << ", " << I[n] << ", " << V[n]
+           << ", " << Time[n] << ", " << ImpSim << ", " << VmpSim << std::endl;
 
-	// if(n==10) break; //////////////////////////////////
+        // if(n==10) break; //////////////////////////////////
     }
     fs.close();
     printf("file 'Dat/GTIVTimeSim.dat' saved.\n");////////////////////////
@@ -628,7 +629,7 @@ void PCSData::makeSimPCSData05Iph(SimPCSData &sd){
             }
 
             p_am->set5params(p_am->getRs(), p_am->getEta(), p_am->getRh(), p_am->getI0(),
-			     IphSim);
+                             IphSim);
             sg.refreshMaxMin();
 	
             double VmpSim, ImpSim;
@@ -727,24 +728,24 @@ void PCSData::makeSimPCSData05(SimPCSData &sd){
     double mul {1.0};
     bool ikkai {false};
     for(int n=0; n<G.size(); n++){
-	// printf("%s\n", Time[n].c_str());///////////////////////////
-	sg.setGT(G[n], T[n]);
+        // printf("%s\n", Time[n].c_str());///////////////////////////
+        sg.setGT(G[n], T[n]);
 
-	double Rs {p_am->getRs()};
-	double RsSim {Rs*mul};
-	p_am->set5params(RsSim, p_am->getEta(), p_am->getRh(), p_am->getI0(),
-			     p_am->getIph());
-	sg.refreshMaxMin();
+        double Rs {p_am->getRs()};
+        double RsSim {Rs*mul};
+        p_am->set5params(RsSim, p_am->getEta(), p_am->getRh(), p_am->getI0(),
+                         p_am->getIph());
+        sg.refreshMaxMin();
 	
-	double VmpSim, ImpSim;
-	sg.getPmax(VmpSim, ImpSim);
+        double VmpSim, ImpSim;
+        sg.getPmax(VmpSim, ImpSim);
 
-	ss.str("");  // clear ss
-	ss << Time[n] << ", " << G[n] << ", " << T[n] << ", " << I[n] << ", " << V[n]
-	   << ", " << ImpSim << ", " << VmpSim << ", " << Rs << ", " << RsSim
-	   << ", " << mul << std::endl;
-	fs << ss.str();
-	std::cout << ss.str();
+        ss.str("");  // clear ss
+        ss << Time[n] << ", " << G[n] << ", " << T[n] << ", " << I[n] << ", " << V[n]
+           << ", " << ImpSim << ", " << VmpSim << ", " << Rs << ", " << RsSim
+           << ", " << mul << std::endl;
+        fs << ss.str();
+        std::cout << ss.str();
 
         if(n<nTest){
             mul *= rate;
@@ -761,7 +762,7 @@ void PCSData::makeSimPCSData05(SimPCSData &sd){
             }
         }
             
-	// if(n==10) break; //////////////////////////////////
+        // if(n==10) break; //////////////////////////////////
     }
     fs.close();
     printf("file 'Dat/GTIVTimeSim.dat' saved.\n");////////////////////////
@@ -794,33 +795,128 @@ void PCSData::makeSimPCSData05RsValue(SimPCSData &sd){
 
     double RsSim {initialValue};
     for(int n=0; n<G.size(); n++){
-	// printf("%s\n", Time[n].c_str());///////////////////////////
-	sg.setGT(G[n], T[n]);
+        // printf("%s\n", Time[n].c_str());///////////////////////////
+        sg.setGT(G[n], T[n]);
 
-	sg.refreshMaxMin();
+        sg.refreshMaxMin();
 	
-	double Vmp, Imp;
-	sg.getPmax(Vmp, Imp);
+        double Vmp, Imp;
+        sg.getPmax(Vmp, Imp);
         
-	double Rs {p_am->getRs()};
-	p_am->set5params(RsSim, p_am->getEta(), p_am->getRh(), p_am->getI0(),
-			     p_am->getIph());
-	sg.refreshMaxMin();
+        double Rs {p_am->getRs()};
+        p_am->set5params(RsSim, p_am->getEta(), p_am->getRh(), p_am->getI0(),
+                         p_am->getIph());
+        sg.refreshMaxMin();
 	
-	double VmpSim, ImpSim;
-	sg.getPmax(VmpSim, ImpSim);
+        double VmpSim, ImpSim;
+        sg.getPmax(VmpSim, ImpSim);
 
-	ss.str("");  // clear ss
-	ss << Time[n] << ", " << G[n] << ", " << T[n] << ", " << I[n] << ", " << V[n]
-	   << ", " << Imp<< ", " << Vmp<< ", " << ImpSim << ", " << VmpSim << ", "
+        ss.str("");  // clear ss
+        ss << Time[n] << ", " << G[n] << ", " << T[n] << ", " << I[n] << ", " << V[n]
+           << ", " << Imp<< ", " << Vmp<< ", " << ImpSim << ", " << VmpSim << ", "
            << Rs << ", " << RsSim
-	   << std::endl;
-	fs << ss.str();
-	std::cout << ss.str();
+           << std::endl;
+        fs << ss.str();
+        std::cout << ss.str();
 
-	RsSim *= rate;
-	if (RsSim > finalValue){
-	    RsSim = initialValue;
+        RsSim *= rate;
+        if (RsSim > finalValue){
+            RsSim = initialValue;
+        }
+    }
+    fs.close();
+    printf("file 'Dat/GTIVTimeSim.dat' saved.\n");////////////////////////
+}
+
+/******************************* Jul. 16, 2026-- ******************************/
+void PCSData::makeSimPCSData05RsValue1patu(SimPCSData &sd){
+    std::fstream fs {"Dat/GTIVTimeSim.dat", std::ios_base::out};
+    fs << std::scientific << std::setprecision(20);
+
+    StringGroup sg(m_gc, 1000.0, 25.0);
+    AdaptiveModel* p_am = nullptr;
+
+    deployFaultCells(sg, 0.7, 1000.0, 25.0);
+    p_am = &(sg.m_vsm[0].m_vss[0].m_vam[0]);
+
+    double finalValue {1.0};
+    double initialValue {1.0e-10};
+    // double rate {std::exp(std::log(finalRate)/G.size())};
+    double rate {std::exp(std::log(finalValue/initialValue)/(60*7*3))}; // ３日で繰り返す
+    // double rate {std::exp(std::log(finalRate)/(60*7*1))}; // 1日で繰り返す
+    // printf("rate=%g, pow(rate, N)=%g\n", rate, std::pow(rate, G.size()));
+
+    // printf("%s\n", Time[9301].c_str());
+    // exit(0);/////////////////
+
+    MyCalendar myCal_1patu_start;
+    std::string str {"2019/5/24/11:21"};
+    myCal_1patu_start.set(str);
+    
+    MyCalendar myCal_1patu;
+    str = "2019/5/27/8:00";
+    myCal_1patu.set(str);
+    // myCal_1patu.print();
+
+    stringstream ss {};
+    ss << std::scientific << std::setprecision(10);
+
+    ss << "Time, Gmeas, Tmeas, Imeas, Vmeas, Imp, Vmp, ImpSim, VmpSim, Rs, RsSim\n";
+    fs << ss.str();
+    std::cout << ss.str();
+
+    double RsSim {initialValue};
+    bool first {true};
+    bool done {false};
+    for(int n=0; n<G.size(); n++){
+    // for(int n=G.size()/16*13; n<G.size(); n++){
+        // printf("%s\n", Time[n].c_str());///////////////////////////
+        MyCalendar myCal;
+        myCal.set(Time[n]);
+        // myCal.print();
+            
+        sg.setGT(G[n], T[n]);
+
+        sg.refreshMaxMin();
+	
+        double Vmp, Imp;
+        sg.getPmax(Vmp, Imp);
+
+        double Rs {p_am->getRs()};
+        p_am->set5params(RsSim, p_am->getEta(), p_am->getRh(), p_am->getI0(),
+                         p_am->getIph());
+        sg.refreshMaxMin();
+	
+        double VmpSim, ImpSim;
+        sg.getPmax(VmpSim, ImpSim);
+
+        ss.str("");  // clear ss
+        ss << Time[n] << ", " << G[n] << ", " << T[n] << ", " << I[n] << ", " << V[n]
+           << ", " << Imp<< ", " << Vmp<< ", " << ImpSim << ", " << VmpSim << ", "
+           << Rs << ", " << RsSim
+           << std::endl;
+        fs << ss.str();
+        std::cout << ss.str();
+
+        if(myCal.before(myCal_1patu_start)){
+            // printf("before\n");//////////
+            RsSim *= rate;
+            if (RsSim > finalValue){
+                RsSim = initialValue;
+            }
+        }else{
+            if(first){
+                // printf("first\n");//////////////////////
+                RsSim = initialValue;
+                first = false;
+            }else if(myCal.after(myCal_1patu) && done==false){
+                // printf("after\n");//////////////////////
+                RsSim *= rate;
+                if (RsSim > finalValue){
+                    RsSim = initialValue;
+                    done = true;
+                }
+            }
         }
     }
     fs.close();
@@ -875,24 +971,24 @@ std::vector<std::string> PCSData::splitString(std::string str, char c){
     bool final = false;
     
     while(true){
-	int i1 = str.find_first_of(c, i0);
+        int i1 = str.find_first_of(c, i0);
 
-	if(i0==i1){   // 最初の文字がスペース
-	    i0 = i1+1;
-	    continue;
-	}else if(i1 == std::string::npos){
-	    i1 = str.size();
-	    final = true;
-	}
+        if(i0==i1){   // 最初の文字がスペース
+            i0 = i1+1;
+            continue;
+        }else if(i1 == std::string::npos){
+            i1 = str.size();
+            final = true;
+        }
 	
-	std::string subStr {str, i0, i1-i0};
-	ret.push_back(subStr);
+        std::string subStr {str, i0, i1-i0};
+        ret.push_back(subStr);
 	
-	// std::cout << "i0= " << i0 << " i1= " << i1 << " " << subStr << std::endl;
+        // std::cout << "i0= " << i0 << " i1= " << i1 << " " << subStr << std::endl;
 
-	i0 = i1+1;
+        i0 = i1+1;
 
-	if(final) break;
+        if(final) break;
     }
 
     return ret;
@@ -1760,7 +1856,7 @@ double AdaptiveModel::calc(){
     // 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
     double minDist;
     int minIndex = m_gc.sh.nearestSearchResult(sr, minDist);
-    // printf("AdaptiveModel::calc(), minIndex=%d, minDist/5=%g\n", minIndex, minDist/5.0);///////////////////
+    // printf("AdaptiveModel::calc(), minIndex=%d, minDist/5=%g, m_gc.sh.m_vsr.size()=%d\n", minIndex, minDist/5.0, m_gc.sh.m_vsr.size());///////////////////t
 
     bool saveSearchResult {true};
     bool doMeshSearch {false};
@@ -1777,19 +1873,20 @@ double AdaptiveModel::calc(){
         //	       minIndex, Emin);//////////////////////////t
         saveSearchResult = false;
         
-    }else if(minDist < 0.003*5.0
-             // && calcRh(m_gc.sh.m_vsr[minIndex].Rs,
-             //           m_gc.sh.m_vsr[minIndex].eta) >= 0.0
+    // }else if(minDist < 0.003*5.0
+    }else if(minDist < 0.003    // searchHistory absMaxDist
+             && calcRh(m_gc.sh.m_vsr[minIndex].Rs,
+                       m_gc.sh.m_vsr[minIndex].eta) >= 0.0
         ){
-        // printf("calcLM(), ");/////////////////////////t
+        printf("calcLM(), ");/////////////////////////t
         m_Rs = m_gc.sh.m_vsr[minIndex].Rs;
         m_eta = m_gc.sh.m_vsr[minIndex].eta;
         Emin = calcLM();
-        // printf("AdaptiveModel::calcLM(), Emin=%g, Rs=%g, eta=%g, Rh=%g, I0=%g, Iph=%g\n", Emin, m_Rs, m_eta, m_Rh, m_I0, m_Iph);/////////////////////t
+        printf("AdaptiveModel::calcLM(), Emin=%g, Rs=%g, eta=%g, Rh=%g, I0=%g, Iph=%g\n", Emin, m_Rs, m_eta, m_Rh, m_I0, m_Iph);/////////////////////t
         if(!std::isfinite(m_Rs) || !std::isfinite(m_eta) || !std::isfinite(m_Rh)
            || !std::isfinite(m_I0) || !std::isfinite(m_Iph) || !std::isfinite(Emin)
            || m_Rs < 0.0 || m_eta < 0.0 || m_Rh < 0.0 || m_I0 < 0.0 || m_Iph < 0.0 ){
-            // printf(" Result bad!! --> ");/////////////t
+            printf(" Result bad!! --> ");/////////////t
             doMeshSearch = true;
         }
     }else{
@@ -1801,7 +1898,7 @@ double AdaptiveModel::calc(){
             // printf("calcNoGPU(), ");/////////////////////////t
             Emin = calcNoGPU();  // GPUを使わないとき
         }else{
-            // printf("meshSearch(), ");/////////////////////////t
+            printf("meshSearch(), \n");/////////////////////////t
             Emin = meshSearch();
         }
     }
@@ -1810,12 +1907,12 @@ double AdaptiveModel::calc(){
         SearchResult sr1 {m_Isc, m_Voc, m_Imp, m_Vmp, m_Tkel, m_absA0, m_absB0,
                           m_Rs, m_eta, m_Rh, m_I0, m_Iph, Emin};
         if(m_gc.sh.haveSearchResult(sr1) < 0){
-            printf("AdaptiveModel::calc(), new search Result, m_vsr.size()=%zd\n", m_gc.sh.m_vsr.size());////////////////t
+            // printf("AdaptiveModel::calc(), new search Result, m_vsr.size()=%zd\n", m_gc.sh.m_vsr.size());////////////////t
             m_gc.sh.m_vsr.push_back(sr1);  // save a search result in the history
         }
     }
     
-    // printf("AdaptiveModel::calc(), Emin=%g, Rs=%g, eta=%g, Rh=%g, I0=%g, Iph=%g, m_vsr.size()=%zd\n", Emin, m_Rs, m_eta, m_Rh, m_I0, m_Iph, m_gc.sh.m_vsr.size());/////////////////////t
+    printf("AdaptiveModel::calc(), Emin=%g, Rs=%g, eta=%g, Rh=%g, I0=%g, Iph=%g, m_vsr.size()=%zd\n", Emin, m_Rs, m_eta, m_Rh, m_I0, m_Iph, m_gc.sh.m_vsr.size());/////////////////////t
 
     return Emin;
 }
@@ -1961,6 +2058,8 @@ double AdaptiveModel::meshSearch(){
             exit(EXIT_FAILURE);
         }
 
+        // printf("do Search\n");///////////////t
+        // printf("m_Isc=%g, m_Voc=%g, m_Imp=%g, m_Vmp=%g\n", m_Isc, m_Voc, m_Imp, m_Vmp);////////////////t
         // GPUカーネルの実行
         Search<<<m_numBlocks, m_threadsPerBlock>>>
             (d_Rs0nth, d_eta0nth,
@@ -1969,14 +2068,14 @@ double AdaptiveModel::meshSearch(){
              m_alphaSc, m_betaOc, m_gammaMp,
              m_NsVt, m_W01, m_W02, m_etad, 1.0/m_Tkel,
              kRs, dEta, m_nRs, m_nEta, m_absA0, m_absB0);
-        err = cudaGetLastError();
+        // err = cudaGetLastError();
 
-        if (err != cudaSuccess){
-            fprintf(stderr, "Failed to launch CUDA kernel (error code %s)!\n", cudaGetErrorString(err));
-            exit(EXIT_FAILURE);
-        }else{
-            // fprintf(stderr, "# Succeeded to launch CUDA kernel (success code: %s)!\n", cudaGetErrorString(err));/////////////////t
-        }    
+        // if (err != cudaSuccess){
+        //     fprintf(stderr, "Failed to launch CUDA kernel (error code %s)!\n", cudaGetErrorString(err));
+        //     exit(EXIT_FAILURE);
+        // }else{
+        //     // fprintf(stderr, "# Succeeded to launch CUDA kernel (success code: %s)!\n", cudaGetErrorString(err));/////////////////t
+        // }    
 
         // 探索されたRsの値のホストへのコピー
         err = cudaMemcpy(RsMinTh, d_RsMin, sizeAll, cudaMemcpyDeviceToHost);
@@ -2277,7 +2376,7 @@ __global__ void Search(double *d_Rs0nth, double *d_eta0nth,
  *  出力：Rs0, Rs1, eta0, eta1, I0, Iph
  *  関数呼び出し：SearchNoGPU, calcI0, calcIph  *************************************/
 double AdaptiveModel::calcNoGPU(){
-    // printf("calcNoGPU\n");///////////////t
+    printf("AdaptiveModel::calcNoGPU\n");///////////////t
     double Emin;
   
     for(int count=0; count<3; count++){  // 探索範囲変更のループ
@@ -3192,7 +3291,7 @@ public:
  *  出力：m_gc, m_amInit, m_G, m_T, m_Tkel, m_kT, m_etabVt, m_Ib0, m_lnIb0
  *  関数呼び出し：AdaptiveModelのコンストラクター    *******************************/
 Substring::Substring(GlobalConstants &gcc, double GG, double TT)
-    :m_gc{gcc}, m_amInit{gcc,GG,TT}, m_G{GG}, m_T{TT}{
+    :m_gc{gcc}, m_amInit{gcc,GG,TT,false}, m_G{GG}, m_T{TT}{
     m_Tkel = TT+273.15;
     m_kT = 1.380649E-23*m_Tkel;
     m_etabVt = 1.1*m_kT/1.602176634E-19;
@@ -3608,15 +3707,15 @@ public:
  *  出力： m_gc, m_G, m_T, m_ssInit, m_Ib0, m_etabVt, m_IscSub, m_Vmin, m_Vmax
  *  関数呼び出し： Substring::getIb0, Substring::getEtabVt, Substring::getIsc
  *                 getV     ********************************************************/
-StringModel::StringModel(GlobalConstants &gcc, double GG, double TT): m_gc{gcc}, m_G{GG}, m_T{TT},
-								   m_ssInit{gcc, GG, TT}{
+StringModel::StringModel(GlobalConstants &gcc, double GG, double TT)
+    : m_gc{gcc}, m_G{GG}, m_T{TT}, m_ssInit{gcc, GG, TT}{
     m_Ib0 = m_ssInit.getIb0();
     m_etabVt = m_ssInit.getEtabVt();
 
     m_IscSub = m_ssInit.getI(0.0);
     m_mIb099 = -0.99999*m_Ib0;
     m_IscSub2 = 2.0*m_IscSub;
-    
+
     try{
 	m_Vmin = getV(2.0*m_IscSub);
 	m_Vmax = getV(m_mIb099);
@@ -3624,7 +3723,7 @@ StringModel::StringModel(GlobalConstants &gcc, double GG, double TT): m_gc{gcc},
 	std::cout << e.what() << "-->StringModel::StringModel\n";
 	exit(0);//////////////t
     }
-
+    
     // // printf("vss_size=%d, L=%d\n", m_vss.size(), m_gc.L);////////////////////////////////
     // std::cout << "StringModel Vmin=" << m_Vmin << " Vmax=" << m_Vmax << std::endl;////////////
 }
@@ -4004,6 +4103,12 @@ void StringModel::print(int l) const{
 #include "nr3.h"
 #include "mins.h"
 
+struct SLPair{
+    int s;
+    int l;
+    int minIndex;
+};
+
 class StringGroup{
 private:
     GlobalConstants &m_gc;
@@ -4031,6 +4136,8 @@ private:
     double ELPSOsearch(double X[GlobalConstants::K], int s, int l);
     double getE(double X[GlobalConstants::K], int s, int l);
     void amCalcGPU();
+
+    bool haveSL(std::vector<SLPair> vsl, int s, int ll);
     
     double m_aG[GlobalConstants::K], m_aT[GlobalConstants::K];
     double m_aIsg[GlobalConstants::K], m_aVsg[GlobalConstants::K];
@@ -4067,12 +4174,6 @@ public:
     void paramEstim2(double G[], double T[], double I[], double V[], std::string Time[]);
 
     void distSTCParams();
-};
-
-struct SLPair{
-    int s;
-    int l;
-    int minIndex;
 };
 
 #if !defined(UBUNTU)
@@ -4119,6 +4220,7 @@ double CalcE_NoGPU(double Rs, double eta, double Voc, double Isc,
 #include <string>
 #include <functional>  // for bind()
 #include <cmath> // for INFINITY
+#include <cfloat>  // for DBL_MAX
 
 /** Constructor     *****************************************************************
  * GG (W/m^2), TT (degC)     *******************************************************/
@@ -4148,7 +4250,7 @@ void StringGroup::distSTCParams(){
         // printf("m_vsm[%d] num=%d m_vsmNumSum=%d\n", s, m_vsmNum[s], m_vsmNumSum);//////////////////////
 
         for(int ll=0; ll < m_gc.L; ll++){
-            // printf("s=%d, l=%d\n", s, l);///////////////////////t
+            printf("s=%d, l=%d\n", s, ll);///////////////////////t
             Substring ss(m_gc, m_G, m_T);
             AdaptiveModel am(m_gc, m_G, m_T, false, false); // STCparamsChanged=false, doCalc=false
             am.changeSTCParams(gen(), gen(), gen(), gen(), gen(), gen(),
@@ -4167,8 +4269,10 @@ void StringGroup::distSTCParams(){
 
 /*******************************************************************************/
 void StringGroup::amCalcGPU(){
-    std::vector<SLPair> vsl;  // (s,l)'s for which calcLM will be done
+    std::vector<SLPair> vsl;  // (s,l)'s for which calcLM by GPU will be done
     std::vector<ArgsForCalcLM> vafcLM;
+    
+    std::vector<SLPair> vsl_calc;  // (s,l)'s for which calcLM by GPU won't be done
 
     // int count {0};//////////////////
     for(int s=0; s<m_vsm.size(); s++){
@@ -4176,11 +4280,12 @@ void StringGroup::amCalcGPU(){
             printf("amCalcGPU: s=%d, l=%d\n", s, l);//////////////////t
             int minIndex;
             double minDist = m_vsm[s].m_vss[l].m_vam[0].calcSR(minIndex);
+            SLPair sl {s, l, minIndex};
+            
             if(minDist > 0.0 && minDist < 0.003*5.0
-               // && m_vsm[s].m_vss[l].m_vam[0].calcRh(m_gc.sh.m_vsr[minIndex].Rs,
-               //                                      m_gc.sh.m_vsr[minIndex].eta) >= 0.0
-                ){
-                SLPair sl {s, l, minIndex};
+// && m_vsm[s].m_vss[l].m_vam[0].calcRh(m_gc.sh.m_vsr[minIndex].Rs,
+//                                      m_gc.sh.m_vsr[minIndex].eta) >= 0.0
+	      ){
                 vsl.push_back(sl);
 		
                 ArgsForCalcLM afcLM;
@@ -4189,11 +4294,13 @@ void StringGroup::amCalcGPU(){
                 afcLM.eta = m_gc.sh.m_vsr[minIndex].eta;
                 vafcLM.push_back(afcLM);
             }else if(minDist > 0.0){
-                double Emin;
-                if(m_gc.haveGPU) Emin = m_vsm[s].m_vss[l].m_vam[0].meshSearch();
-                else  Emin = m_vsm[s].m_vss[l].m_vam[0].calcNoGPU();
+                vsl_calc.push_back(sl);
                 
-                m_vsm[s].m_vss[l].m_vam[0].saveSearchResult(Emin);
+                // double Emin;
+                // if(m_gc.haveGPU) Emin = m_vsm[s].m_vss[l].m_vam[0].meshSearch();
+                // else  Emin = m_vsm[s].m_vss[l].m_vam[0].calcNoGPU();
+                
+                // m_vsm[s].m_vss[l].m_vam[0].saveSearchResult(Emin);
             }
         }
     }
@@ -4353,9 +4460,10 @@ void StringGroup::amCalcGPU(){
                 m_gc.sh.m_vsr.push_back(sr);  // save a search result in the history
             }
         }else{
-            // meshSearch
-            printf("StringGroup::amCalcGPU s=%d, l=%d result bad --> do AdaptiveModel::calc()\n", vsl[i].s, vsl[i].l);//////////////////////t
-            m_vsm[vsl[i].s].m_vss[vsl[i].l].m_vam[0].calc();
+            vsl_calc.push_back(vsl[i]);
+            // // meshSearch
+            // printf("StringGroup::amCalcGPU s=%d, l=%d result bad --> do AdaptiveModel::calc()\n", vsl[i].s, vsl[i].l);//////////////////////t
+            // m_vsm[vsl[i].s].m_vss[vsl[i].l].m_vam[0].calc();
         }
     }
     
@@ -4376,6 +4484,24 @@ void StringGroup::amCalcGPU(){
     free(h_I0);
     free(h_Iph);
     free(h_good);
+
+    for(int s=0; s<m_vsm.size(); s++){
+        for(int ll=0; ll<m_vsm[s].m_vss.size(); ll++){
+            if(haveSL(vsl_calc, s, ll)){
+                printf("s=%d, l=%d do AdaptiveModel::calc()\n", s, ll);//////////////////t
+                m_vsm[s].m_vss[ll].m_vam[0].calc();
+            }
+        }
+    }
+}
+
+/*************************************************************************/
+bool StringGroup::haveSL(std::vector<SLPair> vsl, int s, int ll){
+    for(int i=0; i<vsl.size(); i++){
+        if(vsl[i].s==s && vsl[i].l==ll) return true;
+    }
+
+    return false;
 }
 
 #if !defined(UBUNTU)
@@ -4455,7 +4581,7 @@ __global__ void CalcLM_GPU(double *d_Rs, double *d_eta, double *d_Voc, double *d
             if(RsTmp >= 0.0 && etaTmp > 0.0
                && CalcE_GPU(RsTmp, etaTmp, Voc, Isc, Vmp, Imp, Tkel, NsVt, W01, W02,
                             absA0, absB0, alphaSc, betaOc, gammaMp, etad) < E
-                ){
+	      ){
                 lambda *= 0.1;
                 break;
             }else{
@@ -4752,7 +4878,7 @@ void CalcLM_NoGPU(int idx, double *h_Rs, double *h_eta, double *h_Voc, double *h
             if(RsTmp >= 0.0 && etaTmp > 0.0
                && CalcE_NoGPU(RsTmp, etaTmp, Voc, Isc, Vmp, Imp, Tkel, NsVt, W01, W02,
                               absA0, absB0, alphaSc, betaOc, gammaMp, etad) < E
-                ){
+	      ){
                 lambda *= 0.1;
                 break;
             }else{
@@ -5035,7 +5161,7 @@ void StringGroup::refreshMaxMin(){
         m_Vmax = m_smInit.getVmax();
     }else{
         m_Vmin = -100.0;   // Vmin = max Vmin_i !!
-        m_Vmin = -100.0;
+        // m_Vmin = -100.0;
     }
     
     for(int i=0; i<m_vsm.size(); i++) m_vsm[i].refreshMaxMin();
@@ -5645,6 +5771,7 @@ public:
     
     int haveSearchResult(SearchResult &sr);
     double absDist(SearchResult &sr1, SearchResult &sr2);
+    double absMaxDist(SearchResult &sr1, SearchResult &sr2);
     int nearestSearchResult(SearchResult &sr, double &minAbsDist);
 };
 
@@ -5728,11 +5855,27 @@ double SearchHistoryAM::absDist(SearchResult &sr1, SearchResult &sr2){
 }
 
 /**********************************************************/
+double SearchHistoryAM::absMaxDist(SearchResult &sr1, SearchResult &sr2){
+    double ret {std::abs(sr1.Isc-sr2.Isc)/m_IscSTC_MD};
+    double x {std::abs(sr1.Voc-sr2.Voc)/m_VocSTC_MD};
+    if(x > ret) ret = x;
+    x = std::abs(sr1.Imp-sr2.Imp)/m_ImpSTC_MD;
+    if(x > ret) ret = x;
+    x = std::abs(sr1.Vmp-sr2.Vmp)/m_VmpSTC_MD;
+    if(x > ret) ret = x;
+    x = std::abs(sr1.Tkel-sr2.Tkel)/40.0;
+    if(x > ret) ret = x;
+    
+    return  ret;
+}
+
+/**********************************************************/
 int SearchHistoryAM::nearestSearchResult(SearchResult &sr, double &minAbsDist){
     double minDist {std::numeric_limits<double>::infinity()};
     int minIndex {-1};
     for(int i=0; i<m_vsr.size(); i++){
-	double dist {absDist(sr, m_vsr[i])};
+	// double dist {absDist(sr, m_vsr[i])};
+	double dist {absMaxDist(sr, m_vsr[i])};
 	if(dist < minDist){
 	    minDist = dist;
 	    minIndex = i;
