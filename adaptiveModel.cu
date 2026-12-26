@@ -354,15 +354,15 @@ double AdaptiveModel::calc(){
              && calcRh(m_gc.sh.m_vsr[minIndex].Rs,
                        m_gc.sh.m_vsr[minIndex].eta) >= 0.0
         ){
-        printf("calcLM(), ");/////////////////////////t
+        // printf("calcLM(), ");/////////////////////////t
         m_Rs = m_gc.sh.m_vsr[minIndex].Rs;
         m_eta = m_gc.sh.m_vsr[minIndex].eta;
         Emin = calcLM();
-        printf("AdaptiveModel::calcLM(), Emin=%g, Rs=%g, eta=%g, Rh=%g, I0=%g, Iph=%g\n", Emin, m_Rs, m_eta, m_Rh, m_I0, m_Iph);/////////////////////t
+        // printf("AdaptiveModel::calcLM(), Emin=%g, Rs=%g, eta=%g, Rh=%g, I0=%g, Iph=%g\n", Emin, m_Rs, m_eta, m_Rh, m_I0, m_Iph);/////////////////////t
         if(!std::isfinite(m_Rs) || !std::isfinite(m_eta) || !std::isfinite(m_Rh)
            || !std::isfinite(m_I0) || !std::isfinite(m_Iph) || !std::isfinite(Emin)
            || m_Rs < 0.0 || m_eta < 0.0 || m_Rh < 0.0 || m_I0 < 0.0 || m_Iph < 0.0 ){
-            printf(" Result bad!! --> ");/////////////t
+            // printf(" Result bad!! --> ");/////////////t
             doMeshSearch = true;
         }
     }else{
@@ -374,7 +374,7 @@ double AdaptiveModel::calc(){
             // printf("calcNoGPU(), ");/////////////////////////t
             Emin = calcNoGPU();  // GPU‚ðŽg‚í‚È‚¢‚Æ‚«
         }else{
-            printf("meshSearch(), \n");/////////////////////////t
+            // printf("meshSearch(), \n");/////////////////////////t
             Emin = meshSearch();
         }
     }
@@ -388,7 +388,7 @@ double AdaptiveModel::calc(){
         }
     }
     
-    printf("AdaptiveModel::calc(), m_G=%g, m_Isc=%g; Emin=%g, Rs=%g, eta=%g, Rh=%g, I0=%g, Iph=%g, m_vsr.size()=%zd\n", m_G, m_Isc, Emin, m_Rs, m_eta, m_Rh, m_I0, m_Iph, m_gc.sh.m_vsr.size());/////////////////////t
+    // printf("AdaptiveModel::calc(), m_G=%g, m_Isc=%g; Emin=%g, Rs=%g, eta=%g, Rh=%g, I0=%g, Iph=%g, m_vsr.size()=%zd\n", m_G, m_Isc, Emin, m_Rs, m_eta, m_Rh, m_I0, m_Iph, m_gc.sh.m_vsr.size());/////////////////////t
 
     return Emin;
 }

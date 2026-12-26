@@ -167,7 +167,7 @@ void stringGroupParamEstim2(GlobalConstants &gc){
         for(int k=0; k<gc.K; k++){
             G[k] = pd.G[i+k];
             T[k] = pd.T[i+k];
-            I[k] = pd.I[i+k];
+            I[k] = pd.I[i+k]*gc.S/gc.STrue; // Note!
             V[k] = pd.V[i+k];
             Time[k] = pd.Time[i+k];
 	    
