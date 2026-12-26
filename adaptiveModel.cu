@@ -324,7 +324,7 @@ double AdaptiveModel::calcSR(int &minIndex){
  *  出力：Rs0, Rs1, eta0, eta1, Rs, eta, Rh, I0, Iph
  *  関数呼び出し：Search, calcI0, calcIph
  *  戻り値：Emin (==INFINITYのときは、Rs, etaなどが設定されていないので注意）   *****/
-double AdaptiveModel::calc(){
+double AdaptiveModel::calc(bool doLM){
     double Emin;
     // if(m_STCParamsChanged){
     // printf("m_STCParamsChanged=%d,  m_Rs=%g\n", m_STCParamsChanged, m_Rs);///////////////////
@@ -350,7 +350,7 @@ double AdaptiveModel::calc(){
         saveSearchResult = false;
         
     // }else if(minDist < 0.003*5.0
-    }else if(minDist < 0.003    // searchHistory absMaxDist
+    }else if(doLM && minDist < 0.003    // searchHistory absMaxDist
              && calcRh(m_gc.sh.m_vsr[minIndex].Rs,
                        m_gc.sh.m_vsr[minIndex].eta) >= 0.0
         ){

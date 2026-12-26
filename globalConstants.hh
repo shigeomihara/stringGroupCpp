@@ -32,9 +32,9 @@ public:
     const int Ns {60};
     const int Ns_sub {20};   // the number of cells in a substring
     
-    const int S {5};   // the number of strings in a stringGroup
+    static const int S {5};   // the number of strings in a stringGroup
     const int STrue {84};   // the number of strings in a stringGroup
-    const int L {14*3};   // the number of substrings in a string
+    static const int L {14*3};   // the number of substrings in a string
 
     // static const int K {4};   // ストリング群のパラメータ推定をする測定データ時間数
     static const int K {6};   // ストリング群のパラメータ推定をする測定データ時間数
@@ -48,7 +48,7 @@ public:
     
     bool haveGPU {false};  // GPUを使わないときは、これをfalseにする
 
-    const double EmaxLM {1.2};  // Maximum error allowed for LM algorithm
+    const double EmaxLM {1.55};  // Maximum error allowed for LM algorithm
 
     // Constructors
     GlobalConstants(bool haveGPU);

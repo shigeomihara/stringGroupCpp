@@ -144,7 +144,7 @@ public:
     AdaptiveModel(GlobalConstants &gc, double GG, double TT,
 		  bool STCParamsChanged=false, bool doCalc=true);
 
-    double calc();
+    double calc(bool doLM=true);
     // double calcRh(double Rs, double eta);//////////////////////t
     double meshSearch();
     double calcNoGPU();

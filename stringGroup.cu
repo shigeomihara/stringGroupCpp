@@ -90,7 +90,7 @@ void StringGroup::amCalcGPU(){
             }
         }
     }
-    printf("\nvsl.size()=%zd, vsl_calc.size()=%zd\n", vsl.size(), vsl_calc.size());///////t
+    printf("vsl.size()=%zd, vsl_calc.size()=%zd\n", vsl.size(), vsl_calc.size());///////t
 
     int numThreads {static_cast<int>(vsl.size())};
     int threadsPerBlock {256};
@@ -327,12 +327,11 @@ __global__ void CalcLM_GPU(double *d_Rs, double *d_eta, double *d_Voc, double *d
 
     bool first {true};
     double Rh;
-    double RhTmp;
     double ETmp;
 
-    double Rs_RhPos;
-    double eta_RhPos;
-    bool boolRhPos {true};
+    double Rs_RhPos {Rs};
+    double eta_RhPos {eta};
+    bool syuuryou {false};
     
     while(true){
         if(!first){
@@ -366,42 +365,30 @@ __global__ void CalcLM_GPU(double *d_Rs, double *d_eta, double *d_Voc, double *d
 
             double RsTmp {Rs+Delta[0]};
             double etaTmp {eta+Delta[1]};
-	    RhTmp = CalcRh_GPU(RsTmp, etaTmp, Voc, Isc, Vmp, Imp, NsVt);
 	    ETmp = CalcE_GPU(RsTmp, etaTmp, Voc, Isc, Vmp, Imp, Tkel, NsVt, W01, W02,
 			     absA0, absB0, alphaSc, betaOc, gammaMp, etad);
             if(RsTmp >= 0.0 && etaTmp > 0.0 && ETmp < E){
                 lambda *= 0.1;
-		if(boolRhPos == true && RhTmp < 0.0){
-		    boolRhPos = false;
-		    Rs_RhPos = Rs;
-		    eta_RhPos = eta;
-		}		    
                 break;
             }else{
                 lambda *= 10.0;
                 if(lambda >= DBL_MAX/1000.0){
-		    Rs_RhPos = Rs;
-		    eta_RhPos = eta;
+		    syuuryou = true;
 		    break;
-		    // d_Rs[idx] = Rs;
-		    // d_eta[idx] = eta;
-		    // Rh = CalcRh_GPU(Rs, eta, Voc, Isc, Vmp, Imp, NsVt);
-		    // d_Rh[idx] = Rh;
-		    // d_I0[idx] = CalcI0_GPU(Rs, eta, Rh, Voc, Isc, NsVt);
-		    // d_Iph[idx] = CalcIph_GPU(Rs, eta, Rh, Voc, Isc, NsVt);
-                    // d_E[idx] = CalcE_GPU(Rs, eta, Voc, Isc, Vmp, Imp, Tkel, NsVt, W01, W02,
-		    // 			 absA0, absB0, alphaSc, betaOc, gammaMp, etad);
-		    // if(Rh>=0.0 && d_I0[idx]>=0.0 && d_Iph[idx]>=0.0) d_good[idx] = true;
-		    // else d_good[idx] = false;
-                    // return;
                 }
             }
         }
-	if(Rs_RhPos >= 0.0) break;
+
+	if(syuuryou) break;
 	
         Rs += Delta[0];
         eta += Delta[1];
 
+	if(CalcRh_GPU(Rs, eta, Voc, Isc, Vmp, Imp, NsVt)>=0.0){
+	    Rs_RhPos = Rs;
+	    eta_RhPos = eta;
+	}
+	
         if(Delta[0]*Delta[0]+Delta[1]*Delta[1] < 1.0e-10*(Rs*Rs+eta*eta)){
             break;
         }
@@ -409,14 +396,19 @@ __global__ void CalcLM_GPU(double *d_Rs, double *d_eta, double *d_Voc, double *d
         first = false;
     }
 
+    Rh = CalcRh_GPU(Rs, eta, Voc, Isc, Vmp, Imp, NsVt);
+    if(Rh < 0.0){
+	Rs = Rs_RhPos;
+	eta = eta_RhPos;
+	Rh = CalcRh_GPU(Rs, eta, Voc, Isc, Vmp, Imp, NsVt);
+    }
+    
     d_Rs[idx] = Rs;
     d_eta[idx] = eta;
-    
-    Rh = CalcRh_GPU(Rs, eta, Voc, Isc, Vmp, Imp, NsVt);
-    double I0 = CalcI0_GPU(Rs, eta, Rh, Voc, Isc, NsVt);
-    double Iph = CalcIph_GPU(Rs, eta, Rh, Voc, Isc, NsVt);
     d_Rh[idx] = Rh;
+    double I0 = CalcI0_GPU(Rs, eta, Rh, Voc, Isc, NsVt);
     d_I0[idx] = I0;
+    double Iph = CalcIph_GPU(Rs, eta, Rh, Voc, Isc, NsVt);
     d_Iph[idx] = Iph;
     
     // if(Rs>=0.0 && eta>=0.0 && Rh>=0.0 && I0>=0.0 && Iph>=0.0) d_good[idx] = true;
@@ -1028,16 +1020,23 @@ void StringGroup::paramEstim2(double GG[], double TT[], double II[], double VV[]
 
     bool doAmCalc {true};
     if(m_gc.haveGPU) doAmCalc = false;
+
+    double J[GlobalConstants::K][GlobalConstants::S * GlobalConstants::L *6];
     
     for(int k=0; k < m_gc.K; k++){
         setGT(GG[k], TT[k], doAmCalc);
         if(m_gc.haveGPU) amCalcGPU();
         refreshMaxMin();
         I[k] = getI(VV[k]);
-        printf("%s, k=%d, G=%g, T=%g, Imeas=%g, V=%g --> I=%g\n",
+        printf("%s, k=%d, G=%g, T=%g, Imeas=%g, V=%g --> I=%g\n\n",
 	       Time[k].c_str(), k, GG[k], TT[k], II[k], VV[k], I[k]);////////////t
-	// break;  /////////////////t
+
+	calcJ(J);
     }
+}
+
+/***********************************************************************/
+void StringGroup::calcJ(double J[GlobalConstants::K][GlobalConstants::S * GlobalConstants::L *6]){
 
 }
 
