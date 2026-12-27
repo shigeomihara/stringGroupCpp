@@ -15,6 +15,13 @@ struct SLPair{
     int minIndex;
 };
 
+struct SLPairForJ{
+    int k;  // k=0,1,...,m_gc.K
+    int s;  // String number
+    int l;  // Substring number
+    int paramNum; // 0,1,2,...,5  g,t,VocSTC,IscSTC,VmpSTC,ImpSTC
+};
+
 class StringGroup{
 private:
     GlobalConstants &m_gc;
@@ -43,7 +50,9 @@ private:
     double getE(double X[GlobalConstants::K], int s, int l);
     void amCalcGPU();
     bool haveSL(std::vector<SLPair> vsl, int s, int ll);
-    void calcJ(double J[GlobalConstants::K][GlobalConstants::S * GlobalConstants::L *6]);
+    void calcJ(double J[GlobalConstants::K][GlobalConstants::S * GlobalConstants::L *6],
+	       double G[GlobalConstants::K], double T[GlobalConstants::K],
+	       double I[GlobalConstants::K]);
     
     double m_aG[GlobalConstants::K], m_aT[GlobalConstants::K];
     double m_aIsg[GlobalConstants::K], m_aVsg[GlobalConstants::K];

@@ -350,7 +350,7 @@ double AdaptiveModel::calc(bool doLM){
         saveSearchResult = false;
         
     // }else if(minDist < 0.003*5.0
-    }else if(doLM && minDist < 0.003    // searchHistory absMaxDist
+    }else if(doLM && minDist < m_gc.threshSearchResult    // searchHistory absMaxDist
              && calcRh(m_gc.sh.m_vsr[minIndex].Rs,
                        m_gc.sh.m_vsr[minIndex].eta) >= 0.0
         ){
@@ -1495,6 +1495,19 @@ void AdaptiveModel::setSTCparams(double X[4]){
     // printf("AdaptiveModel::setSTCparams, IscSTC=%g, VocSTC=%g, ImpSTC=%g, VmpSTC=%g\n", IscSTC, VocSTC, ImpSTC, VmpSTC);////////t
 }
 
+/********************************************************************************/
+void  AdaptiveModel::setAMParams(double amp[6]){
+    m_g = amp[0];
+    m_t = amp[1];
+    m_VocSTC = amp[2];
+    m_IscSTC = amp[3];
+    m_VmpSTC = amp[4];
+    m_ImpSTC = amp[5];
+
+    setVars();
+    calcA0B0();
+}
+
 /**    ****************************************************************************/
 void AdaptiveModel::print() const{
     printf("AdaptiveModel: IscSTC=%g, VocSTC=%g, ImpSTC=%g, VmpSTC=%g, alphaSc=%g, betaOc=%g, gammaMp=%g, G=%g, T=%g, Ns=%d\n", m_IscSTC, m_VocSTC, m_ImpSTC, m_VmpSTC, m_alphaSc, m_betaOc, m_gammaMp, m_G, m_T, m_Ns);
@@ -1533,6 +1546,16 @@ void AdaptiveModel::getArgsForCalcLM(ArgsForCalcLM &afcLM) const{
     afcLM.W02 = m_W02;
     afcLM.absA0 = m_absA0;
     afcLM.absB0 = m_absB0;
+}
+
+/*************************************************************************/
+void AdaptiveModel::getAMParams(double amp[6]) const{
+    amp[0] = m_g;
+    amp[1] = m_t;
+    amp[2] = m_VocSTC;
+    amp[3] = m_IscSTC;
+    amp[4] = m_VmpSTC;
+    amp[5] = m_ImpSTC;
 }
 
 /**    ******************************************************************/

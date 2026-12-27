@@ -74,7 +74,7 @@ void StringGroup::amCalcGPU(){
             double minDist = m_vsm[s].m_vss[l].m_vam[0].calcSR(minIndex);
             SLPair sl {s, l, minIndex};
             
-            if(minDist > 0.0 && minDist < 0.003*5.0
+            if(minDist > 0.0 && minDist < m_gc.threshSearchResult
 	       && m_vsm[s].m_vss[l].m_vam[0].calcRh(m_gc.sh.m_vsr[minIndex].Rs,
 						    m_gc.sh.m_vsr[minIndex].eta) >= 0.0
 	      ){
@@ -335,8 +335,10 @@ __global__ void CalcLM_GPU(double *d_Rs, double *d_eta, double *d_Voc, double *d
     
     while(true){
         if(!first){
-            deltaRs = (Rs>1.0e-4? Rs*1.0e-4: 1.0e-8);
-            deltaEta = (eta>1.0e-2? eta*1.0e-4: 1.0e-6);
+            // deltaRs = (Rs>1.0e-4? Rs*1.0e-4: 1.0e-8);
+            // deltaEta = (eta>1.0e-2? eta*1.0e-4: 1.0e-6);
+	    deltaRs = max(Rs*1.0e-4, sqrt(DBL_MIN));
+	    deltaEta = max(eta*1.0e-4, sqrt(DBL_MIN));
 
             E = CalcE_GPU(Rs, eta, Voc, Isc, Vmp, Imp, Tkel, NsVt, W01, W02,
                           absA0, absB0, alphaSc, betaOc, gammaMp, etad);
@@ -626,8 +628,10 @@ void CalcLM_NoGPU(int idx, double *h_Rs, double *h_eta, double *h_Voc, double *h
     double absA0 = h_absA0[idx];
     double absB0 = h_absB0[idx];
 
-    double deltaRs {Rs>1.0e-4? Rs*1.0e-4: 1.0e-8};
-    double deltaEta {eta>1.0e-2? eta*1.0e-4: 1.0e-6};
+    // double deltaRs {Rs>1.0e-4? Rs*1.0e-4: 1.0e-8};
+    // double deltaEta {eta>1.0e-2? eta*1.0e-4: 1.0e-6};
+    double deltaRs = max(Rs*1.0e-4, sqrt(DBL_MIN));
+    double deltaEta = max(eta*1.0e-4, sqrt(DBL_MIN));
 
     double E = CalcE_NoGPU(Rs, eta, Voc, Isc, Vmp, Imp, Tkel, NsVt, W01, W02,
                            absA0, absB0, alphaSc, betaOc, gammaMp, etad);
@@ -644,8 +648,10 @@ void CalcLM_NoGPU(int idx, double *h_Rs, double *h_eta, double *h_Voc, double *h
     
     while(true){
         if(!first){
-            deltaRs = (Rs>1.0e-4? Rs*1.0e-4: 1.0e-8);
-            deltaEta = (eta>1.0e-2? eta*1.0e-4: 1.0e-6);
+            // deltaRs = (Rs>1.0e-4? Rs*1.0e-4: 1.0e-8);
+            // deltaEta = (eta>1.0e-2? eta*1.0e-4: 1.0e-6);
+	    deltaRs = max(Rs*1.0e-4, sqrt(DBL_MIN));
+	    deltaEta = max(eta*1.0e-4, sqrt(DBL_MIN));
 
             E = CalcE_NoGPU(Rs, eta, Voc, Isc, Vmp, Imp, Tkel, NsVt, W01, W02,
                             absA0, absB0, alphaSc, betaOc, gammaMp, etad);
@@ -1030,14 +1036,73 @@ void StringGroup::paramEstim2(double GG[], double TT[], double II[], double VV[]
         I[k] = getI(VV[k]);
         printf("%s, k=%d, G=%g, T=%g, Imeas=%g, V=%g --> I=%g\n\n",
 	       Time[k].c_str(), k, GG[k], TT[k], II[k], VV[k], I[k]);////////////t
-
-	calcJ(J);
     }
+    
+    calcJ(J, GG, TT, I);
 }
 
 /***********************************************************************/
-void StringGroup::calcJ(double J[GlobalConstants::K][GlobalConstants::S * GlobalConstants::L *6]){
+void StringGroup::calcJ(double J[GlobalConstants::K][GlobalConstants::S * GlobalConstants::L *6], double G[GlobalConstants::K], double T[GlobalConstants::K], double I[GlobalConstants::K]){
+    std::vector<SLPairForJ> vsl;  // (s,l)'s for which calcLM by GPU will be done
+    std::vector<ArgsForCalcLM> vafcLM;
+    std::vector<SLPairForJ> vsl_calc;  // (s,l)'s for which calcLM by GPU won't be done
 
+    printf("StringGroup::calcJ\n");////////////////t
+    for(int k=0; k < m_gc.K; k++){
+	printf("k=%d: ", k);/////////////t
+	setGT(G[k], T[k], !(m_gc.haveGPU));
+	if(m_gc.haveGPU) amCalcGPU();
+	refreshMaxMin();  /////////////// neccesary?
+	
+	for(int s=0; s<m_vsm.size(); s++){
+	    printf("s=%d, ", s);//////////////////t
+	    for(int l=0; l<m_vsm[s].m_vss.size(); l++){
+		// printf("StringGroup::calcJ, s=%d, l=%d\n", s, l);//////////////////t
+		AdaptiveModel am {m_vsm[s].m_vss[l].m_vam[0]};
+		
+		double amp[6];
+		am.getAMParams(amp);
+		// for(int i=0; i<6; i++) printf("amp[%d]=%g\n", i, amp[i]);//////t
+		for(int i=0; i<6; i++){
+		    double delta {std::max(amp[i]*1.0e-4,
+					   std::sqrt(std::numeric_limits<double>::min()))};
+		    amp[i] += delta;
+		    am.setAMParams(amp);
+		    ArgsForCalcLM afcLM;
+		    am.getArgsForCalcLM(afcLM);
+		    // printf("Isc=%g, Voc=%g, Imp=%g, Vmp=%g, Tkel=%g, absA0=%g, absB0=%g\n",
+		    // afcLM.Isc, afcLM.Voc, afcLM.Imp, afcLM.Vmp, afcLM.Tkel,
+		    // 	afcLM.absA0,  afcLM.absB0);//////////////////t
+		    SearchResult sr {afcLM.Isc, afcLM.Voc, afcLM.Imp, afcLM.Vmp,
+				     afcLM.Tkel, afcLM.absA0, afcLM.absB0};
+		    double minDist;
+		    int minIndex = m_gc.sh.nearestSearchResult(sr, minDist);
+		    SearchResult nsr {m_gc.sh.m_vsr[minIndex]};
+		    // printf("minIndex=%d, minDist=%g, m_gc.sh.m_vsr.size()=%zu\n",
+		    // 	   minIndex, minDist, m_gc.sh.m_vsr.size());//////////////t
+		    // printf("Isc=%g, Rs=%g, Rh=%g\n", nsr.Isc, nsr.Rs, nsr.Rh);////t
+
+		    SLPairForJ sl {k, s, l, i};
+		    if(minDist == 0.0){
+			am.set5params(nsr.Rs, nsr.eta, nsr.Rh, nsr.I0, nsr.Iph);
+		    }else if(minDist < m_gc.threshSearchResult
+			     && am.calcRh(nsr.Rs, nsr.eta) >= 0.0){
+			vsl.push_back(sl);
+
+			afcLM.Rs = nsr.Rs;
+			afcLM.eta = nsr.eta;
+			vafcLM.push_back(afcLM);
+		    }else{
+			vsl_calc.push_back(sl);
+		    }
+		}
+	    }
+	}
+	printf("\n");///////////////////t
+    }
+    printf("vsl.size()=%zu, vsl_calc.size()=%zu\n", vsl.size(), vsl_calc.size());///////t
+    if(vsl_calc.size()>0)
+	printf("vsl_calc[0] k=%d, s=%d, l=%d, i=%d\n", vsl_calc[0].k, vsl_calc[0].s, vsl_calc[0].l, vsl_calc[0].paramNum);////////////////t 
 }
 
 /** 測定データG, T, I, V に最もフィットするパラメータを探索して、それに設定する   ***

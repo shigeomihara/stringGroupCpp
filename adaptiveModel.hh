@@ -160,6 +160,7 @@ public:
     double getIscSTC() const{ return m_IscSTC; }
     double getVmpSTC() const{ return m_VmpSTC; }
     double getImpSTC() const{ return m_ImpSTC; }
+    void getAMParams(double amp[6]) const; 
     
     double getRs() const{ return m_Rs; }
     double getEta() const{ return m_eta; }
@@ -194,6 +195,7 @@ public:
     void refreshImaxVmax();
 
     void setSTCparams(double X[4]);
+    void setAMParams(double amp[6]);
 
     FiveParams get5params() const;
 

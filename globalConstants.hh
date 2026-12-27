@@ -44,11 +44,11 @@ public:
     // SearchHistoryLM shLM;
 
     const double randSize {0.01};  // StringGroup::distSTCParams()
-    const double threshSearchResult {0.006};
+    const double threshSearchResult {0.003};  // do calcLM if minDist smaller than this.
+    const double EmaxLM {1.4};  // Maximum error allowed for LM algorithm
     
     bool haveGPU {false};  // GPUÇégÇÌÇ»Ç¢Ç∆Ç´ÇÕÅAÇ±ÇÍÇfalseÇ…Ç∑ÇÈ
 
-    const double EmaxLM {1.55};  // Maximum error allowed for LM algorithm
 
     // Constructors
     GlobalConstants(bool haveGPU);
