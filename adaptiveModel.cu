@@ -359,7 +359,8 @@ double AdaptiveModel::calc(bool doLM){
         m_eta = m_gc.sh.m_vsr[minIndex].eta;
         Emin = calcLM();
         // printf("AdaptiveModel::calcLM(), Emin=%g, Rs=%g, eta=%g, Rh=%g, I0=%g, Iph=%g\n", Emin, m_Rs, m_eta, m_Rh, m_I0, m_Iph);/////////////////////t
-        if(!std::isfinite(m_Rs) || !std::isfinite(m_eta) || !std::isfinite(m_Rh)
+        if(Emin >= m_gc.EmaxLM
+	   || !std::isfinite(m_Rs) || !std::isfinite(m_eta) || !std::isfinite(m_Rh)
            || !std::isfinite(m_I0) || !std::isfinite(m_Iph) || !std::isfinite(Emin)
            || m_Rs < 0.0 || m_eta < 0.0 || m_Rh < 0.0 || m_I0 < 0.0 || m_Iph < 0.0 ){
             // printf(" Result bad!! --> ");/////////////t
