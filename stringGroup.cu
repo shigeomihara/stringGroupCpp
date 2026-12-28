@@ -92,11 +92,6 @@ void StringGroup::amCalcGPU(){
     }
     printf("vsl.size()=%zd, vsl_calc.size()=%zd\n", vsl.size(), vsl_calc.size());///////t
 
-    amCalcGPU_do(vsl, vafcLM, vsl_calc);
-}
-
-/********************************************************************************/
-void StringGroup::amCalcGPU_do(std::vector<SLPair> vsl, std::vector<ArgsForCalcLM> vafcLM, std::vector<SLPair> vsl_calc){
     int numThreads {static_cast<int>(vsl.size())};
     int threadsPerBlock {256};
     int blocksPerGrid {(numThreads + threadsPerBlock -1)/threadsPerBlock};
@@ -1047,7 +1042,7 @@ void StringGroup::paramEstim2(double GG[], double TT[], double II[], double VV[]
 }
 
 /***********************************************************************/
-void StringGroup::calcJ(double J[GlobalConstants::K][GlobalConstants::S * GlobalConstants::L *6], const double G[GlobalConstants::K], const double T[GlobalConstants::K], const double V[GlobalConstants::K], double I[GlobalConstants::K]){
+void StringGroup::calcJ(double J[GlobalConstants::K][GlobalConstants::S * GlobalConstants::L *6], const double G[GlobalConstants::K], const double T[GlobalConstants::K], const double V[GlobalConstants::K], const double I[GlobalConstants::K]){
     std::vector<SLPairForJ> vsl;  // (s,l)'s for which calcLM by GPU will be done
     std::vector<ArgsForCalcLM> vafcLM;
     std::vector<SLPairForJ> vsl_calc;  // (s,l)'s for which calcLM by GPU won't be done
@@ -1063,12 +1058,16 @@ void StringGroup::calcJ(double J[GlobalConstants::K][GlobalConstants::S * Global
 	    printf("s=%d, ", s);//////////////////t
 	    for(int l=0; l<m_vsm[s].m_vss.size(); l++){
 		// printf("StringGroup::calcJ, s=%d, l=%d\n", s, l);//////////////////t
+		
 		AdaptiveModel &am {m_vsm[s].m_vss[l].m_vam[0]};
 		
-		double amp[6];
-		am.getAMParams(amp);
+		double ampOrig[6];
+		am.getAMParams(ampOrig);
 		// for(int i=0; i<6; i++) printf("amp[%d]=%g\n", i, amp[i]);//////t
 		for(int i=0; i<6; i++){
+		    double amp[6];
+		    for(int j=0; j<6; j++) amp[j] = ampOrig[j];
+		
 		    double delta {std::max(amp[i]*1.0e-4,
 					   std::sqrt(std::numeric_limits<double>::min()))};
 		    amp[i] += delta;
@@ -1076,6 +1075,8 @@ void StringGroup::calcJ(double J[GlobalConstants::K][GlobalConstants::S * Global
 
 		    ArgsForCalcLM afcLM;
 		    am.getArgsForCalcLM(afcLM);
+
+		    am.setAMParams(ampOrig);
 		    // printf("Isc=%g, Voc=%g, Imp=%g, Vmp=%g, Tkel=%g, absA0=%g,
 		    // absB0=%g\n",
 		    // afcLM.Isc, afcLM.Voc, afcLM.Imp, afcLM.Vmp, afcLM.Tkel,
@@ -1089,8 +1090,11 @@ void StringGroup::calcJ(double J[GlobalConstants::K][GlobalConstants::S * Global
 		    // 	   minIndex, minDist, m_gc.sh.m_vsr.size());//////////////t
 		    // printf("Isc=%g, Rs=%g, Rh=%g\n", nsr.Isc, nsr.Rs, nsr.Rh);////t
 
-		    SLPairForJ sl {k, s, l, i};
+		    SLPairForJ sl {k, s, l, i, delta, ampOrig[0], ampOrig[1],
+				   ampOrig[2], ampOrig[3],ampOrig[4], ampOrig[5]};
 		    if(minDist == 0.0){
+			double paramsOrig[5];
+			am.get5params(paramsOrig);
 			// printf("I=%20f, Rs=%g\n", getI(V[k]), am.getRs());////////////
 			am.set5params(nsr.Rs, nsr.eta, nsr.Rh, nsr.I0, nsr.Iph);
 			// am.set5params(0.1, nsr.eta, nsr.Rh, nsr.I0, nsr.Iph);/////////
@@ -1099,6 +1103,7 @@ void StringGroup::calcJ(double J[GlobalConstants::K][GlobalConstants::S * Global
 			// printf("I=%20f, Rs=%g, nsr.Rs=%g\n", getI(V[k]),
 			// am.getRs(), 0.1);//////////////
 			// printf("J=%g\n", J[k][(m_gc.L*s+l)*6+i]);/////////
+			am.set5params(paramsOrig);
 		    }else if(minDist < m_gc.threshSearchResult
 			     && am.calcRh(nsr.Rs, nsr.eta) >= 0.0){
 			vsl.push_back(sl);
@@ -1116,7 +1121,187 @@ void StringGroup::calcJ(double J[GlobalConstants::K][GlobalConstants::S * Global
     } // k
     printf("vsl.size()=%zu, vsl_calc.size()=%zu\n", vsl.size(), vsl_calc.size());///////t
     if(vsl_calc.size()>0)
-	printf("vsl_calc[0] k=%d, s=%d, l=%d, i=%d\n", vsl_calc[0].k, vsl_calc[0].s, vsl_calc[0].l, vsl_calc[0].paramNum);////////////////t 
+	printf("vsl_calc[0] k=%d, s=%d, l=%d, i=%d\n", vsl_calc[0].k, vsl_calc[0].s, vsl_calc[0].l, vsl_calc[0].paramNum);////////////////t
+
+    int numThreads {static_cast<int>(vsl.size())};
+    int threadsPerBlock {256};
+    int blocksPerGrid {(numThreads + threadsPerBlock -1)/threadsPerBlock};
+    printf("blocksPerGrid=%d, vsl.size()=numThreads=%d\n", blocksPerGrid, numThreads);/////////////t
+
+    size_t size {numThreads*sizeof(double)};
+    size_t sizeBool {numThreads*sizeof(bool)};
+    double *h_Rs = (double *)malloc(size);
+    double *h_eta = (double *)malloc(size);
+    double *h_Voc = (double *)malloc(size);
+    double *h_Isc = (double *)malloc(size);
+    double *h_Vmp = (double *)malloc(size);
+    double *h_Imp = (double *)malloc(size);
+    double *h_Tkel = (double *)malloc(size);
+    double *h_NsVt = (double *)malloc(size);
+    double *h_W01 = (double *)malloc(size);
+    double *h_W02 = (double *)malloc(size);
+    double *h_absA0 = (double *)malloc(size);
+    double *h_absB0 = (double *)malloc(size);
+    double *h_E = (double *)malloc(size);
+    double *h_Rh = (double *)malloc(size);
+    double *h_I0 = (double *)malloc(size);
+    double *h_Iph = (double *)malloc(size);
+    bool *h_good = (bool *)malloc(sizeBool);
+
+    for(int i=0; i<numThreads; i++){
+        h_Rs[i] = vafcLM[i].Rs;
+        h_eta[i] = vafcLM[i].eta;
+        h_Voc[i] = vafcLM[i].Voc;
+        h_Isc[i] = vafcLM[i].Isc;
+        h_Vmp[i] = vafcLM[i].Vmp;
+        h_Imp[i] = vafcLM[i].Imp;
+        h_Tkel[i] = vafcLM[i].Tkel;
+        h_NsVt[i] = vafcLM[i].NsVt;
+        h_W01[i] = vafcLM[i].W01;
+        h_W02[i] = vafcLM[i].W02;
+        h_absA0[i] = vafcLM[i].absA0;
+        h_absB0[i] = vafcLM[i].absB0;
+    }
+
+    double *d_Rs;
+    double *d_eta;
+    double *d_Voc;
+    double *d_Isc;
+    double *d_Vmp;
+    double *d_Imp;
+    double *d_Tkel;
+    double *d_NsVt;
+    double *d_W01;
+    double *d_W02;
+    double *d_absA0;
+    double *d_absB0;
+    double *d_E;
+    double *d_Rh;
+    double *d_I0;
+    double *d_Iph;
+    bool *d_good;
+    
+#if !defined(UBUNTU)
+    cudaMalloc(&d_Rs, size);
+    cudaMalloc(&d_eta, size);
+    cudaMalloc(&d_Voc, size);
+    cudaMalloc(&d_Isc, size);
+    cudaMalloc(&d_Vmp, size);
+    cudaMalloc(&d_Imp, size);
+    cudaMalloc(&d_Tkel, size);
+    cudaMalloc(&d_NsVt, size);
+    cudaMalloc(&d_W01, size);
+    cudaMalloc(&d_W02, size);
+    cudaMalloc(&d_absA0, size);
+    cudaMalloc(&d_absB0, size);
+    cudaMalloc(&d_E, size);
+    cudaMalloc(&d_Rh, size);
+    cudaMalloc(&d_I0, size);
+    cudaMalloc(&d_Iph, size);
+    cudaMalloc(&d_good, sizeBool);
+
+    cudaMemcpy(d_Rs, h_Rs, size, cudaMemcpyHostToDevice);
+    cudaMemcpy(d_eta, h_eta, size, cudaMemcpyHostToDevice);
+    cudaMemcpy(d_Voc, h_Voc, size, cudaMemcpyHostToDevice);
+    cudaMemcpy(d_Isc, h_Isc, size, cudaMemcpyHostToDevice);
+    cudaMemcpy(d_Vmp, h_Vmp, size, cudaMemcpyHostToDevice);
+    cudaMemcpy(d_Imp, h_Imp, size, cudaMemcpyHostToDevice);
+    cudaMemcpy(d_Tkel, h_Tkel, size, cudaMemcpyHostToDevice);
+    cudaMemcpy(d_NsVt, h_NsVt, size, cudaMemcpyHostToDevice);
+    cudaMemcpy(d_W01, h_W01, size, cudaMemcpyHostToDevice);
+    cudaMemcpy(d_W02, h_W02, size, cudaMemcpyHostToDevice);
+    cudaMemcpy(d_absA0, h_absA0, size, cudaMemcpyHostToDevice);
+    cudaMemcpy(d_absB0, h_absB0, size, cudaMemcpyHostToDevice);
+
+    CalcLM_GPU<<<blocksPerGrid, threadsPerBlock>>>
+        (d_Rs, d_eta, d_Voc, d_Isc, d_Vmp, d_Imp, d_Tkel, d_NsVt, d_W01, d_W02,
+         d_absA0, d_absB0, numThreads, m_gc.alphaSc, m_gc.betaOc, m_gc.gammaMp,
+         m_vsm[0].m_vss[0].m_vam[0].getEtad(), d_E, d_Rh, d_I0, d_Iph, d_good);
+
+    cudaMemcpy(h_Rs, d_Rs, size, cudaMemcpyDeviceToHost);
+    cudaMemcpy(h_eta, d_eta, size, cudaMemcpyDeviceToHost);
+    cudaMemcpy(h_E, d_E, size, cudaMemcpyDeviceToHost);
+    cudaMemcpy(h_Rh, d_Rh, size, cudaMemcpyDeviceToHost);
+    cudaMemcpy(h_I0, d_I0, size, cudaMemcpyDeviceToHost);
+    cudaMemcpy(h_Iph, d_Iph, size, cudaMemcpyDeviceToHost);
+    cudaMemcpy(h_good, d_good, sizeBool, cudaMemcpyDeviceToHost);
+    
+    cudaFree(d_Rs);
+    cudaFree(d_eta);
+    cudaFree(d_Voc);
+    cudaFree(d_Isc);
+    cudaFree(d_Vmp);
+    cudaFree(d_Imp);
+    cudaFree(d_Tkel);
+    cudaFree(d_NsVt);
+    cudaFree(d_W01);
+    cudaFree(d_W02);
+    cudaFree(d_absA0);
+    cudaFree(d_absB0);
+    cudaFree(d_E);
+    cudaFree(d_Rh);
+    cudaFree(d_I0);
+    cudaFree(d_Iph);
+    cudaFree(d_good);
+#endif
+
+    printf("calcJ by LM or calc\n");/////////////////t
+    for(int i=0; i<numThreads; i++){
+        if(h_good[i]==true && h_E[i] < m_gc.EmaxLM){
+            // printf("s=%d, l=%d good\n", vsl[i].s, vsl[i].l);//////////////////////////t
+            SearchResult sr {vafcLM[i].Isc, vafcLM[i].Voc, vafcLM[i].Imp, vafcLM[i].Vmp,
+                             vafcLM[i].Tkel, vafcLM[i].absA0, vafcLM[i].absB0,
+                             h_Rs[i], h_eta[i], h_Rh[i], h_I0[i], h_Iph[i], h_E[i]};
+            if(m_gc.sh.haveSearchResult(sr) < 0){
+                m_gc.sh.m_vsr.push_back(sr);  // save a search result in the history
+            }
+
+	    AdaptiveModel &am {m_vsm[vsl[i].s].m_vss[vsl[i].l].m_vam[0]};
+	    double paramsOrig[5];
+	    am.get5params(paramsOrig);
+	    
+            am.set5params(h_Rs[i], h_eta[i], h_Rh[i], h_I0[i], h_Iph[i]);
+	    refreshMaxMin();
+	    J[vsl[i].k][(m_gc.L*vsl[i].s+vsl[i].l)*6+vsl[i].paramNum]
+		= (getI(V[vsl[i].k]) - I[vsl[i].k])/vsl[i].delta;
+
+	    am.set5params(paramsOrig);
+        }else{
+	    // printf("(%d,%d,%d,%g), ", vsl[i].s, vsl[i].l, h_good[i], h_E[i]);//////////t
+            vsl_calc.push_back(vsl[i]);
+        }
+    }
+    // printf("\n");/////////////////t
+    
+    free(h_Rs);
+    free(h_eta);
+    free(h_Voc);
+    free(h_Isc);
+    free(h_Vmp);
+    free(h_Imp);
+    free(h_Tkel);
+    free(h_NsVt);
+    free(h_W01);
+    free(h_W02);
+    free(h_absA0);
+    free(h_absB0);
+    free(h_E);
+    free(h_Rh);
+    free(h_I0);
+    free(h_Iph);
+    free(h_good);
+
+    printf("do AdaptiveModel.calc(), (s,l)= ");///////////////////t
+    for(int s=0; s<m_vsm.size(); s++){
+        for(int ll=0; ll<m_vsm[s].m_vss.size(); ll++){
+            // if(haveSL(vsl_calc, s, ll)){
+            //     printf("(%d,%d), ", s, ll);//////////////////t
+            //     m_vsm[s].m_vss[ll].m_vam[0].calc();
+            // }
+        }
+    }
+    printf("\n");/////////////////////t
+
 }
 
 /** 測定データG, T, I, V に最もフィットするパラメータを探索して、それに設定する   ***

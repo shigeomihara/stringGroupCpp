@@ -175,7 +175,7 @@ void stringGroupParamEstim2(GlobalConstants &gc){
         }
 	
         sg.paramEstim2(G, T, I, V, Time);
-	if(i>=5) break;//////////////////////t
+	break;//////////////////////t
     }	
 }
 

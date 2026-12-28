@@ -20,6 +20,13 @@ struct SLPairForJ{
     int s;  // String number
     int l;  // Substring number
     int paramNum; // 0,1,2,...,5  g,t,VocSTC,IscSTC,VmpSTC,ImpSTC
+    double delta;
+    double gOrig;
+    double tOrig;
+    double VocSTCOrig;
+    double IscSTCOrig;
+    double VmpSTCOrig;
+    double ImpSTCOrig;
 };
 
 class StringGroup{
@@ -49,12 +56,10 @@ private:
     double ELPSOsearch(double X[GlobalConstants::K], int s, int l);
     double getE(double X[GlobalConstants::K], int s, int l);
     void amCalcGPU();
-    void amCalcGPU_do(std::vector<SLPair> vsl, std::vector<ArgsForCalcLM> vafcLM,
-		      std::vector<SLPair> vsl_calc);
     bool haveSL(std::vector<SLPair> vsl, int s, int ll);
     void calcJ(double J[GlobalConstants::K][GlobalConstants::S * GlobalConstants::L *6],
 	       const double G[GlobalConstants::K], const double T[GlobalConstants::K],
-	       const double V[GlobalConstants::K], double I[GlobalConstants::K]);
+	       const double V[GlobalConstants::K], const double I[GlobalConstants::K]);
     
     double m_aG[GlobalConstants::K], m_aT[GlobalConstants::K];
     double m_aIsg[GlobalConstants::K], m_aVsg[GlobalConstants::K];

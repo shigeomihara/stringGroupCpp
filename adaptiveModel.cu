@@ -1448,6 +1448,15 @@ void AdaptiveModel::set5params(double Rss, double etaa, double Rhh, double I00, 
     // m_Vmax = getV(m_Imin);
 }
 
+/******************    *************************************************************/
+void AdaptiveModel::set5params(const double params[5]){
+    m_Rs = params[0];
+    m_eta = params[1];
+    m_Rh = params[2];
+    m_I0 = params[3];
+    m_Iph = params[4];
+}
+
 /********************     **********************************************************/
 void AdaptiveModel::set5params(double Rss, double etaa, double Rhh, double I00, double Iphh, double NsVtt, int k){
     m_aRs[k] = Rss;
@@ -1497,7 +1506,7 @@ void AdaptiveModel::setSTCparams(double X[4]){
 }
 
 /********************************************************************************/
-void  AdaptiveModel::setAMParams(double amp[6]){
+void  AdaptiveModel::setAMParams(const double amp[6]){
     m_g = amp[0];
     m_t = amp[1];
     m_VocSTC = amp[2];
@@ -1516,6 +1525,15 @@ void AdaptiveModel::print() const{
         printf("AdaptiveModel: k=%d, aG=%g, aT=%g, aNsVt=%g, aIsc=%g, aVoc=%g, aImp=%g, aVmp=%g, aRs=%g, aEta=%g, aRh=%g, aI0=%g, aIph=%g, aLnGpGSTC=%g, aW01=%g, aW02=%g\n",
                k, m_aG[k], m_aT[k], m_aNsVt[k], m_aIsc[k], m_aVoc[k], m_aImp[k], m_aVmp[k], m_aRs[k], m_aEta[k], m_aRh[k], m_aI0[k], m_aIph[k], m_aLnGpGSTC[k], m_aW01[k], m_aW02[k]);
     }
+}
+
+/********************************************************************************/
+void AdaptiveModel::get5params(double params[5]) const{
+    params[0] = m_Rs;
+    params[1] = m_eta;
+    params[2] = m_Rh;
+    params[3] = m_I0;
+    params[4] = m_Iph;
 }
 
 /** Returen Five Parameter Rs, eta, Rh, I0, Iph    **********************************/

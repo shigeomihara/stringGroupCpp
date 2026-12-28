@@ -191,13 +191,15 @@ public:
 
     void set5params(double Rss, double Etaa, double Rhh, double I00, double Iphh);
     void set5params(double Rss, double Etaa, double Rhh, double I00, double Iphh, double NsVtt, int k);
+    void set5params(const double params[5]);
     void setGT(double G, double T, bool doCalc=true);
     void refreshImaxVmax();
 
     void setSTCparams(double X[4]);
-    void setAMParams(double amp[6]);
+    void setAMParams(const double amp[6]);
 
     FiveParams get5params() const;
+    void get5params(double params[5]) const;
 
     void print() const;
     
