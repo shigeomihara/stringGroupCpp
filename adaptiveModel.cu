@@ -308,7 +308,8 @@ double AdaptiveModel::calcSR(int &minIndex){
     double minDist;
     minIndex = m_gc.sh.nearestSearchResult(sr, minDist);
 
-    if(minDist==0.0){
+    // if(minDist==0.0){
+    if(minDist < m_gc.threshMinDist){
         m_Rs = m_gc.sh.m_vsr[minIndex].Rs;
         m_eta = m_gc.sh.m_vsr[minIndex].eta;
         m_Rh = m_gc.sh.m_vsr[minIndex].Rh;
@@ -338,7 +339,8 @@ double AdaptiveModel::calc(bool doLM){
     bool doMeshSearch {false};
 
     // minIndex == -1 if no searchHistory
-    if(minDist==0.0){
+    // if(minDist==0.0){
+    if(minDist < m_gc.threshMinDist){
         m_Rs = m_gc.sh.m_vsr[minIndex].Rs;
         m_eta = m_gc.sh.m_vsr[minIndex].eta;
         m_Rh = m_gc.sh.m_vsr[minIndex].Rh;

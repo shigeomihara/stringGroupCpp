@@ -264,7 +264,7 @@ void StringGroup::amCalcGPU(){
     free(h_Iph);
     free(h_good);
 
-    printf("do AdaptiveModel.calc(), (s,l)= ");///////////////////t
+    if(vsl_calc.size()>0) printf("do AdaptiveModel.calc(), (s,l)= ");///////////////////t
     for(int s=0; s<m_vsm.size(); s++){
         for(int ll=0; ll<m_vsm[s].m_vss.size(); ll++){
             if(haveSL(vsl_calc, s, ll)){
@@ -1011,57 +1011,27 @@ double StringGroup::getPmax(double &Vmp, double &Imp){
 }
 
 /********************** 2026.10.28-- ****************************/
-void StringGroup::paramEstim2(double GG[], double TT[], double II[], double VV[], std::string Time[]){
+void StringGroup::paramEstim2(double G[], double T[], double Imeas[], double V[], std::string Time[]){
     printf("StringGroup.paramEstim2()\n");/////////////////////t
 
-    // setGT(400.0, 40.0, false);/////////////t
-    // amCalcGPU();
-    // refreshMaxMin();
-    // double Iam = m_vsm[0].m_vss[0].m_vam[0].getI(0.4);
-    // printf("G=400.0, T=40.0, Iam=%g\n", Iam);
-    // I[0] = getI(VV[0]);
-    // printf("G=400, T=40, I=%g, V=%g, II=%g\n", I[0], VV[0], II[0]);
-
-    // bool doAmCalc {true};
-    // if(m_gc.haveGPU) doAmCalc = false;
-
     double J[GlobalConstants::K][GlobalConstants::S * GlobalConstants::L *6];
-    
-    for(int k=0; k < m_gc.K; k++){
-    //     setGT(GG[k], TT[k], doAmCalc);
-    //     if(m_gc.haveGPU) amCalcGPU();
-    //     refreshMaxMin();
-    //     I[k] = getI(VV[k]);
-        printf("%s, k=%d, G=%g, T=%g, Imeas=%g, V=%g\n",
-	       Time[k].c_str(), k, GG[k], TT[k], II[k], VV[k]);////////////t
-
-    // 	for(int s=0; s<m_vsm.size(); s++){
-    // 	    Is[s][k] = m_vsm[s].getI(VV[k]);
-    // 	    // printf("Is[%d][%d]=%g\n", s, k, Is[s][k]);/////////////
-    // 	}
-    }
-    
-    calcJ(J, GG, TT, VV);
-}
-
-/***********************************************************************/
-void StringGroup::calcJ(double J[GlobalConstants::K][GlobalConstants::S * GlobalConstants::L *6], const double G[GlobalConstants::K], const double T[GlobalConstants::K], const double V[GlobalConstants::K]){
-    double I[GlobalConstants::K];
+    double I[GlobalConstants::S];
     double Is[GlobalConstants::S][GlobalConstants::K];
     
     std::vector<SLPairForJ> vsl;  // (s,l)'s for which calcLM by GPU will be done
     std::vector<ArgsForCalcLM> vafcLM;
     std::vector<SLPairForJ> vsl_calc;  // (s,l)'s for which calcLM by GPU won't be done
 
-    printf("StringGroup::calcJ\n");////////////////t
+    int count {0};////////////////t
+    
     for(int k=0; k < m_gc.K; k++){
 	printf("k=%d: ", k);/////////////t
 	setGT(G[k], T[k], !(m_gc.haveGPU));
 	if(m_gc.haveGPU) amCalcGPU();
         refreshMaxMin();
         I[k] = getI(V[k]);
-        printf("k=%d, G=%g, T=%g, V=%g --> I=%g\n",
-	       k, G[k], T[k], V[k], I[k]);////////////t
+        printf("%s, k=%d, G=%g, T=%g, Imeas=%g, V=%g --> I=%g\n",
+	       Time[k].c_str(), k, G[k], T[k], Imeas[k], V[k], I[k]);////////////t
 
 	for(int s=0; s<m_vsm.size(); s++){
 	    Is[s][k] = m_vsm[s].getI(V[k]);
@@ -1082,8 +1052,13 @@ void StringGroup::calcJ(double J[GlobalConstants::K][GlobalConstants::S * Global
 		    double amp[6];
 		    for(int j=0; j<6; j++) amp[j] = ampOrig[j];
 		
-		    double delta {std::max(amp[i]*1.0e-4,
-					   std::sqrt(std::numeric_limits<double>::min()))};
+		    double delta;
+		    if(amp[i]==0.0) delta = 1.0e-4;  // Initially m_t == 0.0 
+		    else delta = std::max(std::abs(amp[i])*1.0e-4,
+					  std::sqrt(std::numeric_limits<double>::min()));
+		    // if(delta < 1.0e-50){////////////////////t
+		    // 	printf("amp[i]=%g, delta=%g\n", amp[i], delta);/////////////
+		    // }
 		    amp[i] += delta;
 		    am.setAMParams(amp);   // do also setVars(), calcA0B0
 
@@ -1091,34 +1066,32 @@ void StringGroup::calcJ(double J[GlobalConstants::K][GlobalConstants::S * Global
 		    am.getArgsForCalcLM(afcLM);
 
 		    am.setAMParams(ampOrig);  // do also setVars(), calcA0B0
-		    // printf("Isc=%g, Voc=%g, Imp=%g, Vmp=%g, Tkel=%g, absA0=%g,
-		    // absB0=%g\n",
-		    // afcLM.Isc, afcLM.Voc, afcLM.Imp, afcLM.Vmp, afcLM.Tkel,
-		    // 	afcLM.absA0,  afcLM.absB0);//////////////////t
 		    SearchResult sr {afcLM.Isc, afcLM.Voc, afcLM.Imp, afcLM.Vmp,
 				     afcLM.Tkel, afcLM.absA0, afcLM.absB0};
 		    double minDist;
 		    int minIndex = m_gc.sh.nearestSearchResult(sr, minDist);
 		    SearchResult nsr {m_gc.sh.m_vsr[minIndex]};
-		    // printf("minIndex=%d, minDist=%g, m_gc.sh.m_vsr.size()=%zu\n",
-		    // 	   minIndex, minDist, m_gc.sh.m_vsr.size());//////////////t
-		    // printf("Isc=%g, Rs=%g, Rh=%g\n", nsr.Isc, nsr.Rs, nsr.Rh);////t
+		    // if(minDist > 0.0 && count<=10){//////////////////t
+		    // 	printf("minDist=%g, k=%d, s=%d, l=%d, i=%d, Isc=%10f\n",
+		    // 	       minDist, k, s, l, i, afcLM.Isc);///////////
+		    // 	count++;
+		    // }
 
-		    // SLPairForJ sl {k, s, l, i, delta, ampOrig[0], ampOrig[1],
-		    // 		   ampOrig[2], ampOrig[3],ampOrig[4], ampOrig[5]};
 		    SLPairForJ sl {k, s, l, i, delta};
-		    if(minDist == 0.0){
+		    // if(minDist == 0.0){
+		    if(minDist < m_gc.threshMinDist){
 			double paramsOrig[5];
 			am.get5params(paramsOrig);
-			// printf("I=%20f, Rs=%g\n", getI(V[k]), am.getRs());////////////
 			am.set5params(nsr.Rs, nsr.eta, nsr.Rh, nsr.I0, nsr.Iph);
-			// am.set5params(0.1, nsr.eta, nsr.Rh, nsr.I0, nsr.Iph);/////////
 			m_vsm[s].refreshMaxMin();
 			double Isk {m_vsm[s].getI(V[k])};
-			J[k][(m_gc.L*s+l)*6+i] = ( Isk - I[s] )/delta;
-			// printf("I=%20f, Rs=%g, nsr.Rs=%g\n", getI(V[k]),
-			// am.getRs(), 0.1);//////////////
-			// printf("J=%g\n", J[k][(m_gc.L*s+l)*6+i]);/////////
+			J[k][(m_gc.L*s+l)*6+i] = ( Isk - Is[s][k] )/delta;
+			if(( Isk - Is[s][k] )/delta >=1.0e3){/////////////////t
+			    printf("i=%d, Isk=%g, Is[s]=%g, delta=%g\n", i, Isk, Is[s][k], delta);////
+			    count++;
+			    // if(count==10) exit(0);//////////
+			}
+
 			am.set5params(paramsOrig);
 		    }else if(minDist < m_gc.threshSearchResult
 			     && am.calcRh(nsr.Rs, nsr.eta) >= 0.0){
@@ -1309,9 +1282,10 @@ void StringGroup::calcJ(double J[GlobalConstants::K][GlobalConstants::S * Global
     free(h_Iph);
     free(h_good);
 
-    printf("do AdaptiveModel.calc(), (k,s,l,i)= ");///////////////////t
+    if(vsl_calc.size()>0) printf("do %zu AdaptiveModel.calc(), i= ", vsl_calc.size());///////////////////t
     for(int i=0; i<vsl_calc.size(); i++){
-	printf("(%d,%d,%d,%d), ", vsl_calc[i].k,  vsl_calc[i].s,  vsl_calc[i].l,  vsl_calc[i].paramNum);///////////////////t 
+	if(i%100==0) printf("%d, ", i);///////////////////////t
+	// printf("(%d,%d,%d,%d), ", vsl_calc[i].k,  vsl_calc[i].s,  vsl_calc[i].l,  vsl_calc[i].paramNum);///////////////////t 
 	AdaptiveModel &am {m_vsm[vsl_calc[i].s].m_vss[vsl_calc[i].l].m_vam[0]};
 	double paramsOrig[5];
 	am.get5params(paramsOrig);
@@ -1338,6 +1312,16 @@ void StringGroup::calcJ(double J[GlobalConstants::K][GlobalConstants::S * Global
 	am.set5params(paramsOrig);
     }
     printf("\n");///////////////////////////t
+
+    printf("J=\n");//////////////////////////t
+    for(int k=0; k<m_gc.K; k++){
+	for(int j=0; j<m_gc.S*m_gc.L*6; j++){
+	    printf("%d:%g ", j%6, J[k][j]);
+	    if(j%30==0) printf("\n");
+	}
+	printf("\n");
+    }
+    printf("\n");
 }
 
 /** 測定データG, T, I, V に最もフィットするパラメータを探索して、それに設定する   ***

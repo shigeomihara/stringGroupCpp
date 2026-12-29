@@ -57,9 +57,6 @@ private:
     double getE(double X[GlobalConstants::K], int s, int l);
     void amCalcGPU();
     bool haveSL(std::vector<SLPair> vsl, int s, int ll);
-    void calcJ(double J[GlobalConstants::K][GlobalConstants::S * GlobalConstants::L *6],
-	       const double G[GlobalConstants::K], const double T[GlobalConstants::K],
-	       const double V[GlobalConstants::K]);
     
     double m_aG[GlobalConstants::K], m_aT[GlobalConstants::K];
     double m_aIsg[GlobalConstants::K], m_aVsg[GlobalConstants::K];
