@@ -32,8 +32,9 @@ public:
     const int Ns {60};
     const int Ns_sub {20};   // the number of cells in a substring
     
-    const int S {84};   // the number of strings in a stringGroup
-    const int L {14*3};   // the number of substrings in a string
+    static const int S {5};   // the number of strings in a stringGroup
+    const int STrue {84};   // the number of strings in a stringGroup
+    static const int L {14*3};   // the number of substrings in a string
 
     // static const int K {4};   // ストリング群のパラメータ推定をする測定データ時間数
     static const int K {6};   // ストリング群のパラメータ推定をする測定データ時間数
@@ -43,9 +44,11 @@ public:
     // SearchHistoryLM shLM;
 
     const double randSize {0.01};  // StringGroup::distSTCParams()
-    const double threshSearchResult {0.006};
+    const double threshSearchResult {0.003};  // do calcLM if minDist smaller than this.
+    const double EmaxLM {1.4};  // Maximum error allowed for LM algorithm
     
     bool haveGPU {false};  // GPUを使わないときは、これをfalseにする
+
 
     // Constructors
     GlobalConstants(bool haveGPU);
@@ -247,27 +250,28 @@ void stringGroupParamEstim2(GlobalConstants &gc){
     StringGroup sg {gc, 1000.0, 25.0};
     sg.distSTCParams();
 
-    // PCSData pd(gc);
-    // // pd.readFileSim("Dat/GTIVTimeSim_201905_Iph_2.dat");
-    // pd.readFileSim("Dat/GTIVTimeSim_Rs_Value.dat");  // Rs
+    PCSData pd(gc);
+    // pd.readFileSim("Dat/GTIVTimeSim_201905_Iph_2.dat");
+    pd.readFileSim("Dat/GTIVTimeSim_Rs_Value.dat");  // Rs
 
-    // double G[GlobalConstants::K], T[GlobalConstants::K];
-    // double I[GlobalConstants::K], V[GlobalConstants::K];
-    // std::string Time[GlobalConstants::K];
+    double G[GlobalConstants::K], T[GlobalConstants::K];
+    double I[GlobalConstants::K], V[GlobalConstants::K];
+    std::string Time[GlobalConstants::K];
 
-    // for(int i=0; i<=pd.G.size()-gc.K; i+=gc.K){
-    //     for(int k=0; k<gc.K; k++){
-    //         G[k] = pd.G[i+k];
-    //         T[k] = pd.T[i+k];
-    //         I[k] = pd.I[i+k];
-    //         V[k] = pd.V[i+k];
-    //         Time[k] = pd.Time[i+k];
+    for(int i=0; i<=pd.G.size()-gc.K; i+=gc.K){
+        for(int k=0; k<gc.K; k++){
+            G[k] = pd.G[i+k];
+            T[k] = pd.T[i+k];
+            I[k] = pd.I[i+k]*gc.S/gc.STrue; // Note!
+            V[k] = pd.V[i+k];
+            Time[k] = pd.Time[i+k];
 	    
-    //         printf("k=%d, %s G=%g, T=%g, I=%g, V=%g\n", k, Time[k].c_str(), G[k], T[k], I[k], V[k]);//////////t
-    //     }
+            printf("k=%d, %s G=%g, T=%g, I=%g, V=%g\n", k, Time[k].c_str(), G[k], T[k], I[k], V[k]);//////////t
+        }
 	
-    //     sg.paramEstim2(G, T, I, V, Time);
-    // }	
+        sg.paramEstim2(G, T, I, V, Time);
+	break;//////////////////////t
+    }	
 }
 
 /**************  ******************/
@@ -1411,7 +1415,6 @@ private:
     // double meshSearch();
     // double calcNoGPU();
     
-    double calcRh(double Rs, double eta) const;
     double calcI0(double Rs, double eta, double Rh) const;
     double calcIph(double Rs, double eta, double Rh) const;
 
@@ -1447,13 +1450,14 @@ public:
     AdaptiveModel(GlobalConstants &gc, double GG, double TT,
 		  bool STCParamsChanged=false, bool doCalc=true);
 
-    double calc();
+    double calc(bool doLM=true);
     // double calcRh(double Rs, double eta);//////////////////////t
     double meshSearch();
     double calcNoGPU();
 
     void saveSearchResult(double Emin);
 
+    double calcRh(double Rs, double eta) const;
     double calcE(double Rs, double eta);
 
     double get_g() const{ return m_g; }
@@ -1462,6 +1466,7 @@ public:
     double getIscSTC() const{ return m_IscSTC; }
     double getVmpSTC() const{ return m_VmpSTC; }
     double getImpSTC() const{ return m_ImpSTC; }
+    void getAMParams(double amp[6]) const; 
     
     double getRs() const{ return m_Rs; }
     double getEta() const{ return m_eta; }
@@ -1492,12 +1497,15 @@ public:
 
     void set5params(double Rss, double Etaa, double Rhh, double I00, double Iphh);
     void set5params(double Rss, double Etaa, double Rhh, double I00, double Iphh, double NsVtt, int k);
+    void set5params(const double params[5]);
     void setGT(double G, double T, bool doCalc=true);
     void refreshImaxVmax();
 
     void setSTCparams(double X[4]);
+    void setAMParams(const double amp[6]);
 
     FiveParams get5params() const;
+    void get5params(double params[5]) const;
 
     void print() const;
     
@@ -1848,7 +1856,7 @@ double AdaptiveModel::calcSR(int &minIndex){
  *  出力：Rs0, Rs1, eta0, eta1, Rs, eta, Rh, I0, Iph
  *  関数呼び出し：Search, calcI0, calcIph
  *  戻り値：Emin (==INFINITYのときは、Rs, etaなどが設定されていないので注意）   *****/
-double AdaptiveModel::calc(){
+double AdaptiveModel::calc(bool doLM){
     double Emin;
     // if(m_STCParamsChanged){
     // printf("m_STCParamsChanged=%d,  m_Rs=%g\n", m_STCParamsChanged, m_Rs);///////////////////
@@ -1874,19 +1882,20 @@ double AdaptiveModel::calc(){
         saveSearchResult = false;
         
     // }else if(minDist < 0.003*5.0
-    }else if(minDist < 0.003    // searchHistory absMaxDist
+    }else if(doLM && minDist < m_gc.threshSearchResult    // searchHistory absMaxDist
              && calcRh(m_gc.sh.m_vsr[minIndex].Rs,
                        m_gc.sh.m_vsr[minIndex].eta) >= 0.0
         ){
-        printf("calcLM(), ");/////////////////////////t
+        // printf("calcLM(), ");/////////////////////////t
         m_Rs = m_gc.sh.m_vsr[minIndex].Rs;
         m_eta = m_gc.sh.m_vsr[minIndex].eta;
         Emin = calcLM();
-        printf("AdaptiveModel::calcLM(), Emin=%g, Rs=%g, eta=%g, Rh=%g, I0=%g, Iph=%g\n", Emin, m_Rs, m_eta, m_Rh, m_I0, m_Iph);/////////////////////t
-        if(!std::isfinite(m_Rs) || !std::isfinite(m_eta) || !std::isfinite(m_Rh)
+        // printf("AdaptiveModel::calcLM(), Emin=%g, Rs=%g, eta=%g, Rh=%g, I0=%g, Iph=%g\n", Emin, m_Rs, m_eta, m_Rh, m_I0, m_Iph);/////////////////////t
+        if(Emin >= m_gc.EmaxLM
+	   || !std::isfinite(m_Rs) || !std::isfinite(m_eta) || !std::isfinite(m_Rh)
            || !std::isfinite(m_I0) || !std::isfinite(m_Iph) || !std::isfinite(Emin)
            || m_Rs < 0.0 || m_eta < 0.0 || m_Rh < 0.0 || m_I0 < 0.0 || m_Iph < 0.0 ){
-            printf(" Result bad!! --> ");/////////////t
+            // printf(" Result bad!! --> ");/////////////t
             doMeshSearch = true;
         }
     }else{
@@ -1898,7 +1907,7 @@ double AdaptiveModel::calc(){
             // printf("calcNoGPU(), ");/////////////////////////t
             Emin = calcNoGPU();  // GPUを使わないとき
         }else{
-            printf("meshSearch(), \n");/////////////////////////t
+            // printf("meshSearch(), \n");/////////////////////////t
             Emin = meshSearch();
         }
     }
@@ -1912,7 +1921,7 @@ double AdaptiveModel::calc(){
         }
     }
     
-    printf("AdaptiveModel::calc(), Emin=%g, Rs=%g, eta=%g, Rh=%g, I0=%g, Iph=%g, m_vsr.size()=%zd\n", Emin, m_Rs, m_eta, m_Rh, m_I0, m_Iph, m_gc.sh.m_vsr.size());/////////////////////t
+    // printf("AdaptiveModel::calc(), m_G=%g, m_Isc=%g; Emin=%g, Rs=%g, eta=%g, Rh=%g, I0=%g, Iph=%g, m_vsr.size()=%zd\n", m_G, m_Isc, Emin, m_Rs, m_eta, m_Rh, m_I0, m_Iph, m_gc.sh.m_vsr.size());/////////////////////t
 
     return Emin;
 }
@@ -2971,6 +2980,15 @@ void AdaptiveModel::set5params(double Rss, double etaa, double Rhh, double I00, 
     // m_Vmax = getV(m_Imin);
 }
 
+/******************    *************************************************************/
+void AdaptiveModel::set5params(const double params[5]){
+    m_Rs = params[0];
+    m_eta = params[1];
+    m_Rh = params[2];
+    m_I0 = params[3];
+    m_Iph = params[4];
+}
+
 /********************     **********************************************************/
 void AdaptiveModel::set5params(double Rss, double etaa, double Rhh, double I00, double Iphh, double NsVtt, int k){
     m_aRs[k] = Rss;
@@ -3019,6 +3037,19 @@ void AdaptiveModel::setSTCparams(double X[4]){
     // printf("AdaptiveModel::setSTCparams, IscSTC=%g, VocSTC=%g, ImpSTC=%g, VmpSTC=%g\n", IscSTC, VocSTC, ImpSTC, VmpSTC);////////t
 }
 
+/********************************************************************************/
+void  AdaptiveModel::setAMParams(const double amp[6]){
+    m_g = amp[0];
+    m_t = amp[1];
+    m_VocSTC = amp[2];
+    m_IscSTC = amp[3];
+    m_VmpSTC = amp[4];
+    m_ImpSTC = amp[5];
+
+    setVars();
+    calcA0B0();
+}
+
 /**    ****************************************************************************/
 void AdaptiveModel::print() const{
     printf("AdaptiveModel: IscSTC=%g, VocSTC=%g, ImpSTC=%g, VmpSTC=%g, alphaSc=%g, betaOc=%g, gammaMp=%g, G=%g, T=%g, Ns=%d\n", m_IscSTC, m_VocSTC, m_ImpSTC, m_VmpSTC, m_alphaSc, m_betaOc, m_gammaMp, m_G, m_T, m_Ns);
@@ -3026,6 +3057,15 @@ void AdaptiveModel::print() const{
         printf("AdaptiveModel: k=%d, aG=%g, aT=%g, aNsVt=%g, aIsc=%g, aVoc=%g, aImp=%g, aVmp=%g, aRs=%g, aEta=%g, aRh=%g, aI0=%g, aIph=%g, aLnGpGSTC=%g, aW01=%g, aW02=%g\n",
                k, m_aG[k], m_aT[k], m_aNsVt[k], m_aIsc[k], m_aVoc[k], m_aImp[k], m_aVmp[k], m_aRs[k], m_aEta[k], m_aRh[k], m_aI0[k], m_aIph[k], m_aLnGpGSTC[k], m_aW01[k], m_aW02[k]);
     }
+}
+
+/********************************************************************************/
+void AdaptiveModel::get5params(double params[5]) const{
+    params[0] = m_Rs;
+    params[1] = m_eta;
+    params[2] = m_Rh;
+    params[3] = m_I0;
+    params[4] = m_Iph;
 }
 
 /** Returen Five Parameter Rs, eta, Rh, I0, Iph    **********************************/
@@ -3057,6 +3097,16 @@ void AdaptiveModel::getArgsForCalcLM(ArgsForCalcLM &afcLM) const{
     afcLM.W02 = m_W02;
     afcLM.absA0 = m_absA0;
     afcLM.absB0 = m_absB0;
+}
+
+/*************************************************************************/
+void AdaptiveModel::getAMParams(double amp[6]) const{
+    amp[0] = m_g;
+    amp[1] = m_t;
+    amp[2] = m_VocSTC;
+    amp[3] = m_IscSTC;
+    amp[4] = m_VmpSTC;
+    amp[5] = m_ImpSTC;
 }
 
 /**    ******************************************************************/
@@ -4109,6 +4159,20 @@ struct SLPair{
     int minIndex;
 };
 
+struct SLPairForJ{
+    int k;  // k=0,1,...,m_gc.K
+    int s;  // String number
+    int l;  // Substring number
+    int paramNum; // 0,1,2,...,5  g,t,VocSTC,IscSTC,VmpSTC,ImpSTC
+    double delta;
+    double gOrig;
+    double tOrig;
+    double VocSTCOrig;
+    double IscSTCOrig;
+    double VmpSTCOrig;
+    double ImpSTCOrig;
+};
+
 class StringGroup{
 private:
     GlobalConstants &m_gc;
@@ -4136,8 +4200,10 @@ private:
     double ELPSOsearch(double X[GlobalConstants::K], int s, int l);
     double getE(double X[GlobalConstants::K], int s, int l);
     void amCalcGPU();
-
     bool haveSL(std::vector<SLPair> vsl, int s, int ll);
+    void calcJ(double J[GlobalConstants::K][GlobalConstants::S * GlobalConstants::L *6],
+	       const double G[GlobalConstants::K], const double T[GlobalConstants::K],
+	       const double V[GlobalConstants::K], const double I[GlobalConstants::K]);
     
     double m_aG[GlobalConstants::K], m_aT[GlobalConstants::K];
     double m_aIsg[GlobalConstants::K], m_aVsg[GlobalConstants::K];
@@ -4152,7 +4218,7 @@ public:
     double getV(double I);
 
     void getI(double Ik[GlobalConstants::K]);
-    double getI_LM(double V);
+    // double getI_LM(double V);
 
     double getVmin() const{ return m_Vmin; };
     double getVmax() const{ return m_Vmax; };
@@ -4250,7 +4316,7 @@ void StringGroup::distSTCParams(){
         // printf("m_vsm[%d] num=%d m_vsmNumSum=%d\n", s, m_vsmNum[s], m_vsmNumSum);//////////////////////
 
         for(int ll=0; ll < m_gc.L; ll++){
-            printf("s=%d, l=%d\n", s, ll);///////////////////////t
+            // printf("s=%d, l=%d\n", s, ll);///////////////////////t
             Substring ss(m_gc, m_G, m_T);
             AdaptiveModel am(m_gc, m_G, m_T, false, false); // STCparamsChanged=false, doCalc=false
             am.changeSTCParams(gen(), gen(), gen(), gen(), gen(), gen(),
@@ -4274,17 +4340,18 @@ void StringGroup::amCalcGPU(){
     
     std::vector<SLPair> vsl_calc;  // (s,l)'s for which calcLM by GPU won't be done
 
-    // int count {0};//////////////////
+    printf("amCalcGPU: ");//////////////////t
     for(int s=0; s<m_vsm.size(); s++){
+	printf("s=%d, ", s);//////////////////t
         for(int l=0; l<m_vsm[s].m_vss.size(); l++){
-            printf("amCalcGPU: s=%d, l=%d\n", s, l);//////////////////t
+            // printf("amCalcGPU: s=%d, l=%d\n", s, l);//////////////////t
             int minIndex;
             double minDist = m_vsm[s].m_vss[l].m_vam[0].calcSR(minIndex);
             SLPair sl {s, l, minIndex};
             
-            if(minDist > 0.0 && minDist < 0.003*5.0
-// && m_vsm[s].m_vss[l].m_vam[0].calcRh(m_gc.sh.m_vsr[minIndex].Rs,
-//                                      m_gc.sh.m_vsr[minIndex].eta) >= 0.0
+            if(minDist > 0.0 && minDist < m_gc.threshSearchResult
+	       && m_vsm[s].m_vss[l].m_vam[0].calcRh(m_gc.sh.m_vsr[minIndex].Rs,
+						    m_gc.sh.m_vsr[minIndex].eta) >= 0.0
 	      ){
                 vsl.push_back(sl);
 		
@@ -4295,23 +4362,10 @@ void StringGroup::amCalcGPU(){
                 vafcLM.push_back(afcLM);
             }else if(minDist > 0.0){
                 vsl_calc.push_back(sl);
-                
-                // double Emin;
-                // if(m_gc.haveGPU) Emin = m_vsm[s].m_vss[l].m_vam[0].meshSearch();
-                // else  Emin = m_vsm[s].m_vss[l].m_vam[0].calcNoGPU();
-                
-                // m_vsm[s].m_vss[l].m_vam[0].saveSearchResult(Emin);
             }
         }
     }
-
-    // for(int i=0; i<vsl.size(); i++){
-    // 	printf("vsl: s=%d, l=%d, minIndex=%d\n", vsl[i].s, vsl[i].l, vsl[i].minIndex);
-    // }
-    // for(int i=0; i<10; i++){/////////////////////t
-    //     printf("i=%d ", i);
-    //     vafcLM[i].print();
-    // }
+    printf("vsl.size()=%zd, vsl_calc.size()=%zd\n", vsl.size(), vsl_calc.size());///////t
 
     int numThreads {static_cast<int>(vsl.size())};
     int threadsPerBlock {256};
@@ -4448,8 +4502,9 @@ void StringGroup::amCalcGPU(){
     cudaFree(d_good);
 #endif
 
+    printf("(s,l,good,E)= ");/////////////////t
     for(int i=0; i<numThreads; i++){
-        if(h_good[i]==true){
+        if(h_good[i]==true && h_E[i] < m_gc.EmaxLM){
             // printf("s=%d, l=%d good\n", vsl[i].s, vsl[i].l);//////////////////////////t
             m_vsm[vsl[i].s].m_vss[vsl[i].l].m_vam[0]
                 .set5params(h_Rs[i], h_eta[i], h_Rh[i], h_I0[i], h_Iph[i]);
@@ -4460,12 +4515,11 @@ void StringGroup::amCalcGPU(){
                 m_gc.sh.m_vsr.push_back(sr);  // save a search result in the history
             }
         }else{
+	    printf("(%d,%d,%d,%g), ", vsl[i].s, vsl[i].l, h_good[i], h_E[i]);////////////t
             vsl_calc.push_back(vsl[i]);
-            // // meshSearch
-            // printf("StringGroup::amCalcGPU s=%d, l=%d result bad --> do AdaptiveModel::calc()\n", vsl[i].s, vsl[i].l);//////////////////////t
-            // m_vsm[vsl[i].s].m_vss[vsl[i].l].m_vam[0].calc();
         }
     }
+    printf("\n");/////////////////t
     
     free(h_Rs);
     free(h_eta);
@@ -4485,14 +4539,16 @@ void StringGroup::amCalcGPU(){
     free(h_Iph);
     free(h_good);
 
+    printf("do AdaptiveModel.calc(), (s,l)= ");///////////////////t
     for(int s=0; s<m_vsm.size(); s++){
         for(int ll=0; ll<m_vsm[s].m_vss.size(); ll++){
             if(haveSL(vsl_calc, s, ll)){
-                printf("s=%d, l=%d do AdaptiveModel::calc()\n", s, ll);//////////////////t
+                printf("(%d,%d), ", s, ll);//////////////////t
                 m_vsm[s].m_vss[ll].m_vam[0].calc();
             }
         }
     }
+    printf("\n");/////////////////////t
 }
 
 /*************************************************************************/
@@ -4545,11 +4601,19 @@ __global__ void CalcLM_GPU(double *d_Rs, double *d_eta, double *d_Voc, double *d
     double lambda {(J[0]*J[0]+J[1]*J[1])*0.5e-3};
 
     bool first {true};
+    double Rh;
+    double ETmp;
+
+    double Rs_RhPos {Rs};
+    double eta_RhPos {eta};
+    bool syuuryou {false};
     
     while(true){
         if(!first){
-            deltaRs = (Rs>1.0e-4? Rs*1.0e-4: 1.0e-8);
-            deltaEta = (eta>1.0e-2? eta*1.0e-4: 1.0e-6);
+            // deltaRs = (Rs>1.0e-4? Rs*1.0e-4: 1.0e-8);
+            // deltaEta = (eta>1.0e-2? eta*1.0e-4: 1.0e-6);
+	    deltaRs = max(Rs*1.0e-4, sqrt(DBL_MIN));
+	    deltaEta = max(eta*1.0e-4, sqrt(DBL_MIN));
 
             E = CalcE_GPU(Rs, eta, Voc, Isc, Vmp, Imp, Tkel, NsVt, W01, W02,
                           absA0, absB0, alphaSc, betaOc, gammaMp, etad);
@@ -4578,24 +4642,30 @@ __global__ void CalcLM_GPU(double *d_Rs, double *d_eta, double *d_Voc, double *d
 
             double RsTmp {Rs+Delta[0]};
             double etaTmp {eta+Delta[1]};
-            if(RsTmp >= 0.0 && etaTmp > 0.0
-               && CalcE_GPU(RsTmp, etaTmp, Voc, Isc, Vmp, Imp, Tkel, NsVt, W01, W02,
-                            absA0, absB0, alphaSc, betaOc, gammaMp, etad) < E
-	      ){
+	    ETmp = CalcE_GPU(RsTmp, etaTmp, Voc, Isc, Vmp, Imp, Tkel, NsVt, W01, W02,
+			     absA0, absB0, alphaSc, betaOc, gammaMp, etad);
+            if(RsTmp >= 0.0 && etaTmp > 0.0 && ETmp < E){
                 lambda *= 0.1;
                 break;
             }else{
                 lambda *= 10.0;
                 if(lambda >= DBL_MAX/1000.0){
-                    d_E[idx] = INFINITY;
-                    return;
+		    syuuryou = true;
+		    break;
                 }
             }
         }
 
+	if(syuuryou) break;
+	
         Rs += Delta[0];
         eta += Delta[1];
 
+	if(CalcRh_GPU(Rs, eta, Voc, Isc, Vmp, Imp, NsVt)>=0.0){
+	    Rs_RhPos = Rs;
+	    eta_RhPos = eta;
+	}
+	
         if(Delta[0]*Delta[0]+Delta[1]*Delta[1] < 1.0e-10*(Rs*Rs+eta*eta)){
             break;
         }
@@ -4603,17 +4673,23 @@ __global__ void CalcLM_GPU(double *d_Rs, double *d_eta, double *d_Voc, double *d
         first = false;
     }
 
+    Rh = CalcRh_GPU(Rs, eta, Voc, Isc, Vmp, Imp, NsVt);
+    if(Rh < 0.0){
+	Rs = Rs_RhPos;
+	eta = eta_RhPos;
+	Rh = CalcRh_GPU(Rs, eta, Voc, Isc, Vmp, Imp, NsVt);
+    }
+    
     d_Rs[idx] = Rs;
     d_eta[idx] = eta;
-    
-    double Rh = CalcRh_GPU(Rs, eta, Voc, Isc, Vmp, Imp, NsVt);
-    double I0 = CalcI0_GPU(Rs, eta, Rh, Voc, Isc, NsVt);
-    double Iph = CalcIph_GPU(Rs, eta, Rh, Voc, Isc, NsVt);
     d_Rh[idx] = Rh;
+    double I0 = CalcI0_GPU(Rs, eta, Rh, Voc, Isc, NsVt);
     d_I0[idx] = I0;
+    double Iph = CalcIph_GPU(Rs, eta, Rh, Voc, Isc, NsVt);
     d_Iph[idx] = Iph;
     
-    if(Rs>=0.0 && eta>=0.0 && Rh>=0.0 && I0>=0.0 && Iph>=0.0) d_good[idx] = true;
+    // if(Rs>=0.0 && eta>=0.0 && Rh>=0.0 && I0>=0.0 && Iph>=0.0) d_good[idx] = true;
+    if(Rh>=0.0 && I0>=0.0 && Iph>=0.0) d_good[idx] = true;
     else d_good[idx] = false;
     
     d_E[idx] = CalcE_GPU(Rs, eta, Voc, Isc, Vmp, Imp, Tkel, NsVt, W01, W02,
@@ -4827,8 +4903,10 @@ void CalcLM_NoGPU(int idx, double *h_Rs, double *h_eta, double *h_Voc, double *h
     double absA0 = h_absA0[idx];
     double absB0 = h_absB0[idx];
 
-    double deltaRs {Rs>1.0e-4? Rs*1.0e-4: 1.0e-8};
-    double deltaEta {eta>1.0e-2? eta*1.0e-4: 1.0e-6};
+    // double deltaRs {Rs>1.0e-4? Rs*1.0e-4: 1.0e-8};
+    // double deltaEta {eta>1.0e-2? eta*1.0e-4: 1.0e-6};
+    double deltaRs = max(Rs*1.0e-4, sqrt(DBL_MIN));
+    double deltaEta = max(eta*1.0e-4, sqrt(DBL_MIN));
 
     double E = CalcE_NoGPU(Rs, eta, Voc, Isc, Vmp, Imp, Tkel, NsVt, W01, W02,
                            absA0, absB0, alphaSc, betaOc, gammaMp, etad);
@@ -4845,8 +4923,10 @@ void CalcLM_NoGPU(int idx, double *h_Rs, double *h_eta, double *h_Voc, double *h
     
     while(true){
         if(!first){
-            deltaRs = (Rs>1.0e-4? Rs*1.0e-4: 1.0e-8);
-            deltaEta = (eta>1.0e-2? eta*1.0e-4: 1.0e-6);
+            // deltaRs = (Rs>1.0e-4? Rs*1.0e-4: 1.0e-8);
+            // deltaEta = (eta>1.0e-2? eta*1.0e-4: 1.0e-6);
+	    deltaRs = max(Rs*1.0e-4, sqrt(DBL_MIN));
+	    deltaEta = max(eta*1.0e-4, sqrt(DBL_MIN));
 
             E = CalcE_NoGPU(Rs, eta, Voc, Isc, Vmp, Imp, Tkel, NsVt, W01, W02,
                             absA0, absB0, alphaSc, betaOc, gammaMp, etad);
@@ -5050,24 +5130,24 @@ double StringGroup::getI(double V){
     }
 }
 
-/*********************** 2026.11.5-- ******************************/
-double StringGroup::getI_LM(double V){
-    // printf("getI_LM V=%g\n", V);//////////////////////t
-    for(int s=0; s<m_vsm.size(); s++){
-        for(int l=0; l<m_vsm[s].m_vss.size(); l++){
-            printf("substring (%d, %d)\n", s, l);///////////////////////t
-            printf("g=%g, t=%g, rVocSTC=%g, rIscSTC=%g, rVmpSTC=%g, rImpSTC=%g\n",
-                   m_vsm[s].m_vss[l].m_vam[0].get_g(),
-                   m_vsm[s].m_vss[l].m_vam[0].get_t(),
-                   m_vsm[s].m_vss[l].m_vam[0].getVocSTC()*m_gc.Ns/m_gc.VocSTC,
-                   m_vsm[s].m_vss[l].m_vam[0].getIscSTC()/m_gc.IscSTC,
-                   m_vsm[s].m_vss[l].m_vam[0].getVmpSTC()*m_gc.Ns/m_gc.VmpSTC,
-                   m_vsm[s].m_vss[l].m_vam[0].getImpSTC()/m_gc.ImpSTC);///////////t
-        }
-    }
-    exit(0);//////////////////////////t
-    return 0.0;
-}
+// /*********************** 2026.11.5-- ******************************/
+// double StringGroup::getI_LM(double V){
+//     // printf("getI_LM V=%g\n", V);//////////////////////t
+//     for(int s=0; s<m_vsm.size(); s++){
+//         for(int l=0; l<m_vsm[s].m_vss.size(); l++){
+//             printf("substring (%d, %d)\n", s, l);///////////////////////t
+//             printf("g=%g, t=%g, rVocSTC=%g, rIscSTC=%g, rVmpSTC=%g, rImpSTC=%g\n",
+//                    m_vsm[s].m_vss[l].m_vam[0].get_g(),
+//                    m_vsm[s].m_vss[l].m_vam[0].get_t(),
+//                    m_vsm[s].m_vss[l].m_vam[0].getVocSTC()*m_gc.Ns/m_gc.VocSTC,
+//                    m_vsm[s].m_vss[l].m_vam[0].getIscSTC()/m_gc.IscSTC,
+//                    m_vsm[s].m_vss[l].m_vam[0].getVmpSTC()*m_gc.Ns/m_gc.VmpSTC,
+//                    m_vsm[s].m_vss[l].m_vam[0].getImpSTC()/m_gc.ImpSTC);///////////t
+//         }
+//     }
+//     exit(0);//////////////////////////t
+//     return 0.0;
+// }
 
 /** m_aVsg[K]に対するIkを計算して、Ik[K]に書き込む    *******************************/
 void StringGroup::getI(double Ik[GlobalConstants::K]){
@@ -5125,11 +5205,6 @@ void StringGroup::setGT(double G, double T, bool doAmCalc){
     m_G = G;
     m_T = T;
 
-    for(int i=0; i<m_vsm.size(); i++){
-        // printf("String %d\n", i);///////////////////////////////t
-        m_vsm[i].setGT(G, T, doAmCalc);
-    }
-    
     if(m_vsmNumSum < m_gc.S){
         m_smInit.setGT(G, T, doAmCalc);
         m_Ib0 = m_smInit.getIb0();
@@ -5137,6 +5212,11 @@ void StringGroup::setGT(double G, double T, bool doAmCalc){
         m_Ib0 = m_vsm[0].getIb0();
     }
 
+    for(int i=0; i<m_vsm.size(); i++){
+        // printf("String %d\n", i);///////////////////////////////t
+        m_vsm[i].setGT(G, T, doAmCalc);
+    }
+    
     m_Ib0sg = m_gc.S*m_Ib0;
 
     // m_Vmin = m_smInit.getVmin();
@@ -5209,34 +5289,293 @@ double StringGroup::getPmax(double &Vmp, double &Imp){
 void StringGroup::paramEstim2(double GG[], double TT[], double II[], double VV[], std::string Time[]){
     printf("StringGroup.paramEstim2()\n");/////////////////////t
     
-    // bool doAmCalc;
-    // if(m_gc.haveGPU) doAmCalc=false;
-    // else doAmCalc=true;
-    
-    // double I[GlobalConstants::K];
+    double I[GlobalConstants::K];
 
-    // setGT(1000.0, 40.0, false);/////////////t
+    // setGT(400.0, 40.0, false);/////////////t
     // amCalcGPU();
     // refreshMaxMin();
+    // double Iam = m_vsm[0].m_vss[0].m_vam[0].getI(0.4);
+    // printf("G=400.0, T=40.0, Iam=%g\n", Iam);
     // I[0] = getI(VV[0]);
-    // printf("G=1000,  I=%g, V=%g\n", I[0], VV[0]);
-    setGT(400.0, 40.0, false);/////////////t
-    amCalcGPU();
-    refreshMaxMin();
-    double Iam = m_vsm[0].m_vss[0].m_vam[0].getI(0.4);
-    printf("G=400.0, T=40.0, Iam=%g\n", Iam);
-    // I[0] = getI(VV[0]);
-    // printf("G=400,  I=%g, V=%g\n", I[0], VV[0]);
+    // printf("G=400, T=40, I=%g, V=%g, II=%g\n", I[0], VV[0], II[0]);
+
+    bool doAmCalc {true};
+    if(m_gc.haveGPU) doAmCalc = false;
+
+    double J[GlobalConstants::K][GlobalConstants::S * GlobalConstants::L *6];
     
-    // for(int k=0; k < m_gc.K; k++){
-    //     setGT(GG[k], TT[k], doAmCalc);
-    //     if(m_gc.haveGPU) amCalcGPU();
-    //     refreshMaxMin();
-    //     // exit(0);//////////////////////t
-    //     I[k] = getI(VV[k]);
-    //     // I[k] = getI_LM(VV[k]);
-    //     printf("%s, Imeas[%d]=%g, I[%d]=%g\n", Time[k].c_str(), k, II[k], k, I[k]);////////////t
-    // }    // added Mar.4, 2026
+    for(int k=0; k < m_gc.K; k++){
+        setGT(GG[k], TT[k], doAmCalc);
+        if(m_gc.haveGPU) amCalcGPU();
+        refreshMaxMin();
+        I[k] = getI(VV[k]);
+        printf("%s, k=%d, G=%g, T=%g, Imeas=%g, V=%g --> I=%g\n\n",
+	       Time[k].c_str(), k, GG[k], TT[k], II[k], VV[k], I[k]);////////////t
+    }
+    
+    calcJ(J, GG, TT, VV, I);
+}
+
+/***********************************************************************/
+void StringGroup::calcJ(double J[GlobalConstants::K][GlobalConstants::S * GlobalConstants::L *6], const double G[GlobalConstants::K], const double T[GlobalConstants::K], const double V[GlobalConstants::K], const double I[GlobalConstants::K]){
+    std::vector<SLPairForJ> vsl;  // (s,l)'s for which calcLM by GPU will be done
+    std::vector<ArgsForCalcLM> vafcLM;
+    std::vector<SLPairForJ> vsl_calc;  // (s,l)'s for which calcLM by GPU won't be done
+
+    printf("StringGroup::calcJ\n");////////////////t
+    for(int k=0; k < m_gc.K; k++){
+	printf("k=%d: ", k);/////////////t
+	setGT(G[k], T[k], !(m_gc.haveGPU));
+	if(m_gc.haveGPU) amCalcGPU();
+	refreshMaxMin();  /////////////// neccesary?
+	
+	for(int s=0; s<m_vsm.size(); s++){
+	    printf("s=%d, ", s);//////////////////t
+	    for(int l=0; l<m_vsm[s].m_vss.size(); l++){
+		// printf("StringGroup::calcJ, s=%d, l=%d\n", s, l);//////////////////t
+		
+		AdaptiveModel &am {m_vsm[s].m_vss[l].m_vam[0]};
+		
+		double ampOrig[6];
+		am.getAMParams(ampOrig);
+		// for(int i=0; i<6; i++) printf("amp[%d]=%g\n", i, amp[i]);//////t
+		for(int i=0; i<6; i++){
+		    double amp[6];
+		    for(int j=0; j<6; j++) amp[j] = ampOrig[j];
+		
+		    double delta {std::max(amp[i]*1.0e-4,
+					   std::sqrt(std::numeric_limits<double>::min()))};
+		    amp[i] += delta;
+		    am.setAMParams(amp);
+
+		    ArgsForCalcLM afcLM;
+		    am.getArgsForCalcLM(afcLM);
+
+		    am.setAMParams(ampOrig);
+		    // printf("Isc=%g, Voc=%g, Imp=%g, Vmp=%g, Tkel=%g, absA0=%g,
+		    // absB0=%g\n",
+		    // afcLM.Isc, afcLM.Voc, afcLM.Imp, afcLM.Vmp, afcLM.Tkel,
+		    // 	afcLM.absA0,  afcLM.absB0);//////////////////t
+		    SearchResult sr {afcLM.Isc, afcLM.Voc, afcLM.Imp, afcLM.Vmp,
+				     afcLM.Tkel, afcLM.absA0, afcLM.absB0};
+		    double minDist;
+		    int minIndex = m_gc.sh.nearestSearchResult(sr, minDist);
+		    SearchResult nsr {m_gc.sh.m_vsr[minIndex]};
+		    // printf("minIndex=%d, minDist=%g, m_gc.sh.m_vsr.size()=%zu\n",
+		    // 	   minIndex, minDist, m_gc.sh.m_vsr.size());//////////////t
+		    // printf("Isc=%g, Rs=%g, Rh=%g\n", nsr.Isc, nsr.Rs, nsr.Rh);////t
+
+		    SLPairForJ sl {k, s, l, i, delta, ampOrig[0], ampOrig[1],
+				   ampOrig[2], ampOrig[3],ampOrig[4], ampOrig[5]};
+		    if(minDist == 0.0){
+			double paramsOrig[5];
+			am.get5params(paramsOrig);
+			// printf("I=%20f, Rs=%g\n", getI(V[k]), am.getRs());////////////
+			am.set5params(nsr.Rs, nsr.eta, nsr.Rh, nsr.I0, nsr.Iph);
+			// am.set5params(0.1, nsr.eta, nsr.Rh, nsr.I0, nsr.Iph);/////////
+			refreshMaxMin();
+			J[k][(m_gc.L*s+l)*6+i] = ( getI(V[k])-I[k] )/delta;
+			// printf("I=%20f, Rs=%g, nsr.Rs=%g\n", getI(V[k]),
+			// am.getRs(), 0.1);//////////////
+			// printf("J=%g\n", J[k][(m_gc.L*s+l)*6+i]);/////////
+			am.set5params(paramsOrig);
+		    }else if(minDist < m_gc.threshSearchResult
+			     && am.calcRh(nsr.Rs, nsr.eta) >= 0.0){
+			vsl.push_back(sl);
+
+			afcLM.Rs = nsr.Rs;
+			afcLM.eta = nsr.eta;
+			vafcLM.push_back(afcLM);
+		    }else{
+			vsl_calc.push_back(sl);
+		    }
+		} // i
+	    } // l
+	} // s
+	printf("\n");///////////////////t
+    } // k
+    printf("vsl.size()=%zu, vsl_calc.size()=%zu\n", vsl.size(), vsl_calc.size());///////t
+    if(vsl_calc.size()>0)
+	printf("vsl_calc[0] k=%d, s=%d, l=%d, i=%d\n", vsl_calc[0].k, vsl_calc[0].s, vsl_calc[0].l, vsl_calc[0].paramNum);////////////////t
+
+    int numThreads {static_cast<int>(vsl.size())};
+    int threadsPerBlock {256};
+    int blocksPerGrid {(numThreads + threadsPerBlock -1)/threadsPerBlock};
+    printf("blocksPerGrid=%d, vsl.size()=numThreads=%d\n", blocksPerGrid, numThreads);/////////////t
+
+    size_t size {numThreads*sizeof(double)};
+    size_t sizeBool {numThreads*sizeof(bool)};
+    double *h_Rs = (double *)malloc(size);
+    double *h_eta = (double *)malloc(size);
+    double *h_Voc = (double *)malloc(size);
+    double *h_Isc = (double *)malloc(size);
+    double *h_Vmp = (double *)malloc(size);
+    double *h_Imp = (double *)malloc(size);
+    double *h_Tkel = (double *)malloc(size);
+    double *h_NsVt = (double *)malloc(size);
+    double *h_W01 = (double *)malloc(size);
+    double *h_W02 = (double *)malloc(size);
+    double *h_absA0 = (double *)malloc(size);
+    double *h_absB0 = (double *)malloc(size);
+    double *h_E = (double *)malloc(size);
+    double *h_Rh = (double *)malloc(size);
+    double *h_I0 = (double *)malloc(size);
+    double *h_Iph = (double *)malloc(size);
+    bool *h_good = (bool *)malloc(sizeBool);
+
+    for(int i=0; i<numThreads; i++){
+        h_Rs[i] = vafcLM[i].Rs;
+        h_eta[i] = vafcLM[i].eta;
+        h_Voc[i] = vafcLM[i].Voc;
+        h_Isc[i] = vafcLM[i].Isc;
+        h_Vmp[i] = vafcLM[i].Vmp;
+        h_Imp[i] = vafcLM[i].Imp;
+        h_Tkel[i] = vafcLM[i].Tkel;
+        h_NsVt[i] = vafcLM[i].NsVt;
+        h_W01[i] = vafcLM[i].W01;
+        h_W02[i] = vafcLM[i].W02;
+        h_absA0[i] = vafcLM[i].absA0;
+        h_absB0[i] = vafcLM[i].absB0;
+    }
+
+    double *d_Rs;
+    double *d_eta;
+    double *d_Voc;
+    double *d_Isc;
+    double *d_Vmp;
+    double *d_Imp;
+    double *d_Tkel;
+    double *d_NsVt;
+    double *d_W01;
+    double *d_W02;
+    double *d_absA0;
+    double *d_absB0;
+    double *d_E;
+    double *d_Rh;
+    double *d_I0;
+    double *d_Iph;
+    bool *d_good;
+    
+#if !defined(UBUNTU)
+    cudaMalloc(&d_Rs, size);
+    cudaMalloc(&d_eta, size);
+    cudaMalloc(&d_Voc, size);
+    cudaMalloc(&d_Isc, size);
+    cudaMalloc(&d_Vmp, size);
+    cudaMalloc(&d_Imp, size);
+    cudaMalloc(&d_Tkel, size);
+    cudaMalloc(&d_NsVt, size);
+    cudaMalloc(&d_W01, size);
+    cudaMalloc(&d_W02, size);
+    cudaMalloc(&d_absA0, size);
+    cudaMalloc(&d_absB0, size);
+    cudaMalloc(&d_E, size);
+    cudaMalloc(&d_Rh, size);
+    cudaMalloc(&d_I0, size);
+    cudaMalloc(&d_Iph, size);
+    cudaMalloc(&d_good, sizeBool);
+
+    cudaMemcpy(d_Rs, h_Rs, size, cudaMemcpyHostToDevice);
+    cudaMemcpy(d_eta, h_eta, size, cudaMemcpyHostToDevice);
+    cudaMemcpy(d_Voc, h_Voc, size, cudaMemcpyHostToDevice);
+    cudaMemcpy(d_Isc, h_Isc, size, cudaMemcpyHostToDevice);
+    cudaMemcpy(d_Vmp, h_Vmp, size, cudaMemcpyHostToDevice);
+    cudaMemcpy(d_Imp, h_Imp, size, cudaMemcpyHostToDevice);
+    cudaMemcpy(d_Tkel, h_Tkel, size, cudaMemcpyHostToDevice);
+    cudaMemcpy(d_NsVt, h_NsVt, size, cudaMemcpyHostToDevice);
+    cudaMemcpy(d_W01, h_W01, size, cudaMemcpyHostToDevice);
+    cudaMemcpy(d_W02, h_W02, size, cudaMemcpyHostToDevice);
+    cudaMemcpy(d_absA0, h_absA0, size, cudaMemcpyHostToDevice);
+    cudaMemcpy(d_absB0, h_absB0, size, cudaMemcpyHostToDevice);
+
+    CalcLM_GPU<<<blocksPerGrid, threadsPerBlock>>>
+        (d_Rs, d_eta, d_Voc, d_Isc, d_Vmp, d_Imp, d_Tkel, d_NsVt, d_W01, d_W02,
+         d_absA0, d_absB0, numThreads, m_gc.alphaSc, m_gc.betaOc, m_gc.gammaMp,
+         m_vsm[0].m_vss[0].m_vam[0].getEtad(), d_E, d_Rh, d_I0, d_Iph, d_good);
+
+    cudaMemcpy(h_Rs, d_Rs, size, cudaMemcpyDeviceToHost);
+    cudaMemcpy(h_eta, d_eta, size, cudaMemcpyDeviceToHost);
+    cudaMemcpy(h_E, d_E, size, cudaMemcpyDeviceToHost);
+    cudaMemcpy(h_Rh, d_Rh, size, cudaMemcpyDeviceToHost);
+    cudaMemcpy(h_I0, d_I0, size, cudaMemcpyDeviceToHost);
+    cudaMemcpy(h_Iph, d_Iph, size, cudaMemcpyDeviceToHost);
+    cudaMemcpy(h_good, d_good, sizeBool, cudaMemcpyDeviceToHost);
+    
+    cudaFree(d_Rs);
+    cudaFree(d_eta);
+    cudaFree(d_Voc);
+    cudaFree(d_Isc);
+    cudaFree(d_Vmp);
+    cudaFree(d_Imp);
+    cudaFree(d_Tkel);
+    cudaFree(d_NsVt);
+    cudaFree(d_W01);
+    cudaFree(d_W02);
+    cudaFree(d_absA0);
+    cudaFree(d_absB0);
+    cudaFree(d_E);
+    cudaFree(d_Rh);
+    cudaFree(d_I0);
+    cudaFree(d_Iph);
+    cudaFree(d_good);
+#endif
+
+    printf("calcJ by LM or calc\n");/////////////////t
+    for(int i=0; i<numThreads; i++){
+        if(h_good[i]==true && h_E[i] < m_gc.EmaxLM){
+            // printf("s=%d, l=%d good\n", vsl[i].s, vsl[i].l);//////////////////////////t
+            SearchResult sr {vafcLM[i].Isc, vafcLM[i].Voc, vafcLM[i].Imp, vafcLM[i].Vmp,
+                             vafcLM[i].Tkel, vafcLM[i].absA0, vafcLM[i].absB0,
+                             h_Rs[i], h_eta[i], h_Rh[i], h_I0[i], h_Iph[i], h_E[i]};
+            if(m_gc.sh.haveSearchResult(sr) < 0){
+                m_gc.sh.m_vsr.push_back(sr);  // save a search result in the history
+            }
+
+	    AdaptiveModel &am {m_vsm[vsl[i].s].m_vss[vsl[i].l].m_vam[0]};
+	    double paramsOrig[5];
+	    am.get5params(paramsOrig);
+	    
+            am.set5params(h_Rs[i], h_eta[i], h_Rh[i], h_I0[i], h_Iph[i]);
+	    refreshMaxMin();
+	    J[vsl[i].k][(m_gc.L*vsl[i].s+vsl[i].l)*6+vsl[i].paramNum]
+		= (getI(V[vsl[i].k]) - I[vsl[i].k])/vsl[i].delta;
+
+	    am.set5params(paramsOrig);
+        }else{
+	    // printf("(%d,%d,%d,%g), ", vsl[i].s, vsl[i].l, h_good[i], h_E[i]);//////////t
+            vsl_calc.push_back(vsl[i]);
+        }
+    }
+    // printf("\n");/////////////////t
+    
+    free(h_Rs);
+    free(h_eta);
+    free(h_Voc);
+    free(h_Isc);
+    free(h_Vmp);
+    free(h_Imp);
+    free(h_Tkel);
+    free(h_NsVt);
+    free(h_W01);
+    free(h_W02);
+    free(h_absA0);
+    free(h_absB0);
+    free(h_E);
+    free(h_Rh);
+    free(h_I0);
+    free(h_Iph);
+    free(h_good);
+
+    printf("do AdaptiveModel.calc(), (s,l)= ");///////////////////t
+    for(int s=0; s<m_vsm.size(); s++){
+        for(int ll=0; ll<m_vsm[s].m_vss.size(); ll++){
+            // if(haveSL(vsl_calc, s, ll)){
+            //     printf("(%d,%d), ", s, ll);//////////////////t
+            //     m_vsm[s].m_vss[ll].m_vam[0].calc();
+            // }
+        }
+    }
+    printf("\n");/////////////////////t
 
 }
 
