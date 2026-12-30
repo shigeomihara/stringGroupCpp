@@ -38,8 +38,8 @@ public:
     static const int LTrue {14*3};   // the number of substrings in a string
     static const int L {2*3};   // the number of substrings in a string
 
-    // static const int K {4};   // ストリング群のパラメータ推定をする測定データ時間数
-    static const int K {6};   // ストリング群のパラメータ推定をする測定データ時間数
+    static const int K {1};   // ストリング群のパラメータ推定をする測定データ時間数
+    // static const int K {6};   // ストリング群のパラメータ推定をする測定データ時間数
 
     // search history of adaptive model
     SearchHistoryAM sh;

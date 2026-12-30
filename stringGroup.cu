@@ -17,6 +17,7 @@
  * GG (W/m^2), TT (degC)     *******************************************************/
 StringGroup::StringGroup(GlobalConstants &gcc, double GG, double TT)
     : m_gc{gcc}, m_G{GG}, m_T{TT}, m_smInit{gcc, GG, TT}{
+    // printf("au\n");/////////////////t
     m_Ib0 = m_smInit.getIb0();
     m_Ib0sg = gcc.S*m_Ib0;
 
@@ -1025,7 +1026,7 @@ void StringGroup::paramEstim2(double G[], double T[], double Imeas[], double V[]
     std::vector<ArgsForCalcLM> vafcLM;
     std::vector<SLPairForJ> vsl_calc;  // (s,l)'s for which calcLM by GPU won't be done
 
-    int count {0};////////////////t
+    // int count {0};////////////////t
     bool breakFlag {false};/////////////////t
     for(int k=0; k < m_gc.K; k++){
 	// printf("k=%d: ", k);/////////////t
@@ -1135,24 +1136,27 @@ void StringGroup::paramEstim2(double G[], double T[], double Imeas[], double V[]
 			afcLM.eta = nsr.eta;
 			vafcLM.push_back(afcLM);
 		    }else{
-			printf("k=%d, s=%d, l=%d, i=%d, minDist=%g\n",
-			       k, s, l, i, minDist);/////////////////////t
-			printf("af: Isc=%g, Voc=%g, Imp=%g, Vmp=%g, Tkel=%g\n",
-			       afcLM.Isc, afcLM.Voc, afcLM.Imp, afcLM.Vmp, afcLM.Tkel); 
-			printf("sr: Isc=%g, Voc=%g, Imp=%g, Vmp=%g, Tkel=%g\n",
-			       nsr.Isc, nsr.Voc, nsr.Imp, nsr.Vmp, nsr.Tkel);
+			// printf("k=%d, s=%d, l=%d, i=%d, minDist=%g\n",
+			//        k, s, l, i, minDist);/////////////////////t
+			// printf("af: Isc=%g, Voc=%g, Imp=%g, Vmp=%g, Tkel=%g\n",
+			//        afcLM.Isc, afcLM.Voc, afcLM.Imp, afcLM.Vmp, afcLM.Tkel); 
+			// printf("sr: Isc=%g, Voc=%g, Imp=%g, Vmp=%g, Tkel=%g\n",
+			//        nsr.Isc, nsr.Voc, nsr.Imp, nsr.Vmp, nsr.Tkel);
 			// am.setAMParams(sl.amp);///////////////t
 			// am.calc();//////////////////t
 			// exit(0);///////////////////t
 			
 			vsl_calc.push_back(sl);
 
-			breakFlag = true;////////////////t
+			// breakFlag = true;////////////////t
 
 			if(breakFlag) break;
 		    }
 		    if(breakFlag) break;
 		} // i
+
+		am.setAMParams(ampOrig);
+		
 		if(breakFlag) break;
 	    } // l
 	    if(breakFlag) break;
@@ -1160,6 +1164,7 @@ void StringGroup::paramEstim2(double G[], double T[], double Imeas[], double V[]
 	printf("\n");///////////////////t
 	if(breakFlag) break;
     } // k
+    
     printf("vsl.size()=%zu, vsl_calc.size()=%zu\n", vsl.size(), vsl_calc.size());///////t
     if(vsl_calc.size()>0)
 	printf("vsl_calc[0] k=%d, s=%d, l=%d, i=%d\n", vsl_calc[0].k, vsl_calc[0].s, vsl_calc[0].l, vsl_calc[0].paramNum);////////////////t
@@ -1295,7 +1300,7 @@ void StringGroup::paramEstim2(double G[], double T[], double Imeas[], double V[]
                              h_Rs[i], h_eta[i], h_Rh[i], h_I0[i], h_Iph[i], h_E[i]};
             // if(m_gc.sh.haveSearchResult(sr) < 0){ // ƒqƒXƒgƒŠ[‚É‚È‚©‚Á‚½‚©‚ç‚±‚±‚É—ˆ‚Ä‚é‚Ì‚Å
 	    m_gc.sh.m_vsr.push_back(sr);  // save a search result in the history
-		// }
+	    // }
 
 	    AdaptiveModel &am {m_vsm[vsl[i].s].m_vss[vsl[i].l].m_vam[0]};
 	    

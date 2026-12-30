@@ -338,10 +338,10 @@ double AdaptiveModel::calc(bool doLM){
     // printf("AdaptiveModel::calc(), minIndex=%d, minDist/5=%g, m_gc.sh.m_vsr.size()=%d\n", minIndex, minDist/5.0, m_gc.sh.m_vsr.size());///////////////////t
     
     SearchResult nsr {m_gc.sh.m_vsr[minIndex]};////////////////////////t
-    printf("\ncalc: Isc=%g, Voc=%g, Imp=%g, Vmp=%g, Tkel=%g\n",
-	   m_Isc, m_Voc, m_Imp, m_Vmp, m_Tkel); /////////////////t
-    printf("sr: Isc=%g, Voc=%g, Imp=%g, Vmp=%g, Tkel=%g\n",
-	   nsr.Isc, nsr.Voc, nsr.Imp, nsr.Vmp, nsr.Tkel);////////////////t
+    // printf("\ncalc: Isc=%g, Voc=%g, Imp=%g, Vmp=%g, Tkel=%g\n",
+    // 	   m_Isc, m_Voc, m_Imp, m_Vmp, m_Tkel); /////////////////t
+    // printf("sr: Isc=%g, Voc=%g, Imp=%g, Vmp=%g, Tkel=%g\n",
+    // 	   nsr.Isc, nsr.Voc, nsr.Imp, nsr.Vmp, nsr.Tkel);////////////////t
 
     bool saveSearchResult {true};
     bool doMeshSearch {false};

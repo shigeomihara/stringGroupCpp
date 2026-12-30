@@ -14,6 +14,7 @@
  *                 getV     ********************************************************/
 StringModel::StringModel(GlobalConstants &gcc, double GG, double TT)
     : m_gc{gcc}, m_G{GG}, m_T{TT}, m_ssInit{gcc, GG, TT}{
+    // printf("au2\n");////////////////t
     m_Ib0 = m_ssInit.getIb0();
     m_etabVt = m_ssInit.getEtabVt();
 
@@ -35,7 +36,7 @@ StringModel::StringModel(GlobalConstants &gcc, double GG, double TT)
 
 /******************** 2026.10.16-- ***********************************/
 void StringModel::distSTCParams(std::random_device::result_type &rd,
-                                double mean, double stdDev){
+				double mean, double stdDev){
 
 }
 
@@ -76,7 +77,7 @@ double StringModel::setVars(double GG[], double TT[]){
 	}
     }
 
-	// printf("StringModel::setVars_k$$ k=%d, Vmin=%g, Vmax=%g\n", k, m_aVmin[k], m_aVmax[k]);////////////t
+    // printf("StringModel::setVars_k$$ k=%d, Vmin=%g, Vmax=%g\n", k, m_aVmin[k], m_aVmax[k]);////////////t
     return Eret;
 }
 
@@ -177,9 +178,9 @@ double StringModel::getV(double I){
     try{
 	V = V0 + (m_gc.L-m_vssNumSum)*m_ssInit.getV(I);
 	for(int i=0; i<m_vss.size(); i++){
-            // printf("i=%d, vss_size=%d, I=%g\n", i, m_vss.size(), I);////////////////////t
-            V += m_vss[i].getV(I)*m_vssNum[i];
-        }
+	    // printf("i=%d, vss_size=%d, I=%g\n", i, m_vss.size(), I);////////////////////t
+	    V += m_vss[i].getV(I)*m_vssNum[i];
+	}
     }catch(std::exception e){
 	std::string str {e.what()};
 	throw std::runtime_error(str+"-->StringModel::getV");
@@ -308,15 +309,15 @@ void StringModel::setGT(double G, double T, bool doAmCalc){
     m_T = T;
     
     for(int i=0; i<m_vss.size(); i++){
-        // printf("Substring %d\n", i);/////////////////////////t
-        m_vss[i].setGT(G, T, doAmCalc);
+	// printf("Substring %d\n", i);/////////////////////////t
+	m_vss[i].setGT(G, T, doAmCalc);
     }
     
     if(m_vssNumSum < m_gc.L){
-        m_ssInit.setGT(G, T, doAmCalc);
-        m_Ib0 = m_ssInit.getIb0();
+	m_ssInit.setGT(G, T, doAmCalc);
+	m_Ib0 = m_ssInit.getIb0();
     }else{
-        m_Ib0 = m_vss[0].getIb0();
+	m_Ib0 = m_vss[0].getIb0();
     }
     
     m_etabVt = m_ssInit.getEtabVt();
