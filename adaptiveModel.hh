@@ -71,11 +71,18 @@ private:
     // *** Notice *** If you modify the parameters higher than here,
     // you must remove the file 'searchHistoryAM.dat'.
     
-    // このクラスのメインの状態変数、コンストラクタで設定される
-    double m_g, m_t, m_IscSTC, m_VocSTC, m_ImpSTC, m_VmpSTC,
-	m_alphaSc, m_betaOc, m_gammaMp, m_G, m_T;
-    bool m_STCParamsChanged;
+    // このクラスのメインの状態変数、コンストラクタで設定される, AMparameters
+    double m_g, m_t, m_IscSTC, m_VocSTC, m_ImpSTC, m_VmpSTC;
+
+    // モジュール種類だけで決まるほぼconst
+    double m_alphaSc, m_betaOc, m_gammaMp;
+
+    // コンストラクタかsetGTでセットされる
+    double m_G, m_T;
     
+    // bool m_STCParamsChanged;
+
+    // 常に1
     int m_Ns;
 
     // 関数setVarsで設定される
@@ -98,6 +105,7 @@ private:
     double m_A0, m_B0, m_eta00, m_absA0, m_absB0;  // eta00はA0, B0の計算に使われたetaの値、1.0, 1,1, 1,2, 1,3のいずれか
 
     // Five parameters of single diode model
+    // calc()でセットされる
     double m_Rs=-1.0, m_eta, m_Rh, m_I0, m_Iph;
 
     // コンストラクタ、calcPCS()から呼び出される
@@ -128,6 +136,8 @@ private:
 
     const double m_Vmin {-100.0};   // the least voltage of this cell (V)
     const double m_Imin {-1000.0};   // the least current of this cell (A)
+
+    // refreshIMaxVMaxでセットされる、サブストリングで使われる
     double m_Imax;
     double m_Vmax;
 
@@ -142,7 +152,8 @@ public:
     //AdaptiveModel(GlobalConstants &gc, double G, double T);
     AdaptiveModel(GlobalConstants &gc);  // Constructor doing nothing
     AdaptiveModel(GlobalConstants &gc, double GG, double TT,
-		  bool STCParamsChanged=false, bool doCalc=true);
+		  bool doCalc=true);
+		  // bool STCParamsChanged=false, bool doCalc=true);
 
     double calc(bool doLM=true);
     // double calcRh(double Rs, double eta);//////////////////////t
@@ -172,24 +183,35 @@ public:
     double getI(double V) const;
 
     double getIsc() const{ return m_Isc; }
-    // double getVoc() const{ return m_Voc; }
-    // double getImp() const{ return m_Imp; }
-    // double getVmp() const{ return m_Vmp; }
-    // double getTkel() const{ return m_Tkel; }
+    double getVoc() const{ return m_Voc; }
+    double getImp() const{ return m_Imp; }
+    double getVmp() const{ return m_Vmp; }
+    double getTkel() const{ return m_Tkel; }
     // double getAbsA0() const{ return m_absA0; }
     // double getAbsB0() const{ return m_absB0; }
     void getArgsForCalcLM(ArgsForCalcLM &afcLM) const;
     double getEtad() const{ return m_etad; }
+    
+    double getIsc(int k) const{ return m_aIsc[k]; }
+
+    FiveParams get5params() const;
+    void get5params(double params[5]) const;
+
+    double getVmax() const{ return m_Vmax; }
+    double getImax() const{ return m_Imax; }
+    double getVmin() const{ return m_Vmin; }
+    double getImin() const{ return m_Imin; }
 
     // PCSデータによるパラメータ推定用
     double calcPCS(double G[], double T[]);
     double calcPCSGetE();
     
-    double getIsc(int k) const{ return m_aIsc[k]; }
     
     void getVIjunbi(int k);
 
     void set5params(double Rss, double Etaa, double Rhh, double I00, double Iphh);
+    void set5params(double Rss, double Etaa, double Rhh, double I00, double Iphh,
+		    double Tkel);
     void set5params(double Rss, double Etaa, double Rhh, double I00, double Iphh, double NsVtt, int k);
     void set5params(const double params[5]);
     void setGT(double G, double T, bool doCalc=true);
@@ -197,17 +219,11 @@ public:
 
     void setSTCparams(double X[4]);
     void setAMParams(const double amp[6]);
-
-    FiveParams get5params() const;
-    void get5params(double params[5]) const;
+    void setAMParams(const double g, const double t, const double IscSTC,
+		     const double VocSTC, const double ImpSTC, const double VmpSTC);
 
     void print() const;
     
-    double getVmax() const{ return m_Vmax; }
-    double getImax() const{ return m_Imax; }
-    double getVmin() const{ return m_Vmin; }
-    double getImin() const{ return m_Imin; }
-
     void changeSTCParams(double rg, double rt, double r0, double r1, double r2, double r3, bool doCalc=true);
     double calcSR(int &minIndex);
 };

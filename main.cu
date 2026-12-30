@@ -57,6 +57,10 @@ int main(void){
     auto start = std::chrono::system_clock::now();
     std::cout << std::setprecision(20); //////////////////t
 
+    // AdaptiveModel am(gc, 500.0, 35.0);
+    // printf("Isc=%10f, Voc=%10f, Imp=%10f, Vmp=%10f, Tkel=%10f\n",
+    // 	   am.getIsc(), am.getVoc(), am.getImp(), am.getVmp(), am.getTkel()); 
+    
     // PCSData pd(gc);
     // SimPCSData spd;
     // // pd.readFile("Dat/GTIVTime201905.dat");
@@ -168,7 +172,7 @@ void stringGroupParamEstim2(GlobalConstants &gc){
             G[k] = pd.G[i+k];
             T[k] = pd.T[i+k];
             I[k] = pd.I[i+k]*gc.S/gc.STrue; // Note!
-            V[k] = pd.V[i+k];
+            V[k] = pd.V[i+k]*gc.L/gc.LTrue; // Note!
             Time[k] = pd.Time[i+k];
 	    
             printf("k=%d, %s G=%g, T=%g, I=%g, V=%g\n", k, Time[k].c_str(), G[k], T[k], I[k], V[k]);//////////t

@@ -38,12 +38,13 @@ AdaptiveModel::AdaptiveModel(double IscSTCC, double VocSTCC, double ImpSTCC, dou
  *  出力：IscSTC, VocSTC, ImpSTC, VmpSTC, alphaSc, betaOc, gammaMp, G, T, Ns
  *  関数呼び出し：setVars, calcA0B0     ********************************************/
 AdaptiveModel::AdaptiveModel(GlobalConstants &gc, double GG, double TT,
-                             bool STCParamsChanged, bool doCalc)
+                             bool doCalc)
+                             // bool STCParamsChanged, bool doCalc)
     :m_g{1.0}, m_t{0.0}, m_IscSTC{gc.IscSTC}, m_VocSTC{gc.VocSTC/gc.Ns},
      m_ImpSTC{gc.ImpSTC}, m_VmpSTC{gc.VmpSTC/gc.Ns},
      m_alphaSc{gc.alphaSc}, m_betaOc{gc.betaOc}, m_gammaMp{gc.gammaMp},
-     m_G{GG}, m_T{TT}, m_Ns{1}, m_gc{gc},
-     m_STCParamsChanged{STCParamsChanged}{  // modified m_Ns{gc.Ns_sub}, Mar.4,2026
+     m_G{GG}, m_T{TT}, m_Ns{1}, m_gc{gc}{
+     // m_STCParamsChanged{STCParamsChanged}{  // modified m_Ns{gc.Ns_sub}, Mar.4,2026
 
     setVars();
         
@@ -81,7 +82,8 @@ void AdaptiveModel::changeSTCParams(double rg, double rt, double r0, double r1,
     // printf("r0=%g, r1=%g, r2=%g, r3=%g\n", r0, r1, r2, r3);///////////////t
     // printf("IscSTC=%g, VocSTC=%g, ImpSTC=%g, VmpSTC=%g\n",
     //        m_IscSTC, m_VocSTC, m_ImpSTC, m_VmpSTC);//////////////////////t
-    m_STCParamsChanged = true;
+    
+    // m_STCParamsChanged = true;
 
     // setVarsSTC();
     setVars();
@@ -96,7 +98,7 @@ void AdaptiveModel::changeSTCParams(double rg, double rt, double r0, double r1,
 
 /** クラスの変数たちを設定する。コンストラクタから呼び出される。  *******************
  *  入力：Rs0init, Rs1init, eta0init, eta1init, G, T, VocSTC, IscSTC, VmpSTC, ImpSTC, Ns,
- *        etad, alphaSC, betaOc, gammaMp
+ *        etad, alphaSC, betaOc, gammaMp, g, t
  *  出力：左辺  *********************************************************************/
 void AdaptiveModel::setVars(){
     // printf("AdaptiveModel::setVars()$$ NRs=%d, NEta=%d\n", NRs, NEta);//////////////t
@@ -334,6 +336,12 @@ double AdaptiveModel::calc(bool doLM){
     double minDist;
     int minIndex = m_gc.sh.nearestSearchResult(sr, minDist);
     // printf("AdaptiveModel::calc(), minIndex=%d, minDist/5=%g, m_gc.sh.m_vsr.size()=%d\n", minIndex, minDist/5.0, m_gc.sh.m_vsr.size());///////////////////t
+    
+    SearchResult nsr {m_gc.sh.m_vsr[minIndex]};////////////////////////t
+    printf("\ncalc: Isc=%g, Voc=%g, Imp=%g, Vmp=%g, Tkel=%g\n",
+	   m_Isc, m_Voc, m_Imp, m_Vmp, m_Tkel); /////////////////t
+    printf("sr: Isc=%g, Voc=%g, Imp=%g, Vmp=%g, Tkel=%g\n",
+	   nsr.Isc, nsr.Voc, nsr.Imp, nsr.Vmp, nsr.Tkel);////////////////t
 
     bool saveSearchResult {true};
     bool doMeshSearch {false};
@@ -347,12 +355,12 @@ double AdaptiveModel::calc(bool doLM){
         m_I0 = m_gc.sh.m_vsr[minIndex].I0;
         m_Iph = m_gc.sh.m_vsr[minIndex].Iph;
         Emin = m_gc.sh.m_vsr[minIndex].Emin;
-        // printf("calc: haveSearchResult, minIndex=%d, Emin=%g\n",
-        //	       minIndex, Emin);//////////////////////////t
+        // printf("calc: haveSearchResult, minIndex=%d, Emin=%g, minDist=%g\n",
+	//        minIndex, Emin, minDist);//////////////////////////t
         saveSearchResult = false;
         
     // }else if(minDist < 0.003*5.0
-    }else if(doLM && minDist < m_gc.threshSearchResult    // searchHistory absMaxDist
+    }else if(doLM && minDist < m_gc.threshDoLM    // searchHistory absMaxDist
              && calcRh(m_gc.sh.m_vsr[minIndex].Rs,
                        m_gc.sh.m_vsr[minIndex].eta) >= 0.0
         ){
@@ -382,6 +390,7 @@ double AdaptiveModel::calc(bool doLM){
         }
     }
 
+    // printf("saveSearchResult=%d\n", saveSearchResult);///////////////////////t
     if(saveSearchResult){
         SearchResult sr1 {m_Isc, m_Voc, m_Imp, m_Vmp, m_Tkel, m_absA0, m_absB0,
                           m_Rs, m_eta, m_Rh, m_I0, m_Iph, Emin};
@@ -389,6 +398,9 @@ double AdaptiveModel::calc(bool doLM){
             // printf("AdaptiveModel::calc(), new search Result, m_vsr.size()=%zd\n", m_gc.sh.m_vsr.size());////////////////t
             m_gc.sh.m_vsr.push_back(sr1);  // save a search result in the history
         }
+	// else{
+	//     printf("AdaptiveModel::calc(), haveSearchResult=%d\n", m_gc.sh.haveSearchResult(sr1));//////////////////t
+	// }
     }
     
     // printf("AdaptiveModel::calc(), m_G=%g, m_Isc=%g; Emin=%g, Rs=%g, eta=%g, Rh=%g, I0=%g, Iph=%g, m_vsr.size()=%zd\n", m_G, m_Isc, Emin, m_Rs, m_eta, m_Rh, m_I0, m_Iph, m_gc.sh.m_vsr.size());/////////////////////t
@@ -1450,6 +1462,19 @@ void AdaptiveModel::set5params(double Rss, double etaa, double Rhh, double I00, 
     // m_Vmax = getV(m_Imin);
 }
 
+/***** getI, getVには5パラメータのほかにNsVtだけが使われるので、それをセットする ***************/
+void AdaptiveModel::set5params(double Rss, double etaa, double Rhh, double I00,
+			       double Iphh, double Tkel){
+    m_Rs = Rss;
+    m_eta = etaa;
+    m_Rh = Rhh;
+    m_I0 = I00;
+    m_Iph = Iphh;
+    m_Tkel = Tkel;
+    double kT = 1.380649E-23*m_Tkel;
+    m_NsVt = m_Ns*kT/1.602176634E-19;
+}
+
 /******************    *************************************************************/
 void AdaptiveModel::set5params(const double params[5]){
     m_Rs = params[0];
@@ -1508,25 +1533,43 @@ void AdaptiveModel::setSTCparams(double X[4]){
 }
 
 /********************************************************************************/
-void  AdaptiveModel::setAMParams(const double amp[6]){
+void AdaptiveModel::setAMParams(const double amp[6]){
     m_g = amp[0];
     m_t = amp[1];
-    m_VocSTC = amp[2];
-    m_IscSTC = amp[3];
-    m_VmpSTC = amp[4];
-    m_ImpSTC = amp[5];
+    m_IscSTC = amp[2];
+    m_VocSTC = amp[3];
+    m_ImpSTC = amp[4];
+    m_VmpSTC = amp[5];
 
     setVars();
     calcA0B0();
 }
+/*****************************************************************/
+void AdaptiveModel::setAMParams(const double g, const double t, const double IscSTC,
+				const double VocSTC, const double ImpSTC,
+				const double VmpSTC){
+    m_g = g;
+    m_t = t;
+    m_IscSTC = IscSTC;
+    m_VocSTC = VocSTC;
+    m_ImpSTC = ImpSTC;
+    m_VmpSTC = VmpSTC;
+
+    setVars();
+    calcA0B0();
+}
+    
 
 /**    ****************************************************************************/
 void AdaptiveModel::print() const{
     printf("AdaptiveModel: IscSTC=%g, VocSTC=%g, ImpSTC=%g, VmpSTC=%g, alphaSc=%g, betaOc=%g, gammaMp=%g, G=%g, T=%g, Ns=%d\n", m_IscSTC, m_VocSTC, m_ImpSTC, m_VmpSTC, m_alphaSc, m_betaOc, m_gammaMp, m_G, m_T, m_Ns);
-    for(int k=0; k<GlobalConstants::K; k++){
-        printf("AdaptiveModel: k=%d, aG=%g, aT=%g, aNsVt=%g, aIsc=%g, aVoc=%g, aImp=%g, aVmp=%g, aRs=%g, aEta=%g, aRh=%g, aI0=%g, aIph=%g, aLnGpGSTC=%g, aW01=%g, aW02=%g\n",
-               k, m_aG[k], m_aT[k], m_aNsVt[k], m_aIsc[k], m_aVoc[k], m_aImp[k], m_aVmp[k], m_aRs[k], m_aEta[k], m_aRh[k], m_aI0[k], m_aIph[k], m_aLnGpGSTC[k], m_aW01[k], m_aW02[k]);
-    }
+    
+    printf("AdaptiveModel: Rs=%g, eta=%g, Voc=%g, Isc=%g, Vmp=%g, Imp=%g, Tkel=%g, NsVt=%g, W01=%g, W02=%g, absA0=%g, absB0=%g\n", m_Rs, m_eta, m_Voc, m_Isc, m_Vmp, m_Imp, m_Tkel, m_NsVt, m_W01, m_W02, m_absA0, m_absB0);
+    
+    // for(int k=0; k<GlobalConstants::K; k++){
+    //     printf("AdaptiveModel: k=%d, aG=%g, aT=%g, aNsVt=%g, aIsc=%g, aVoc=%g, aImp=%g, aVmp=%g, aRs=%g, aEta=%g, aRh=%g, aI0=%g, aIph=%g, aLnGpGSTC=%g, aW01=%g, aW02=%g\n",
+    //            k, m_aG[k], m_aT[k], m_aNsVt[k], m_aIsc[k], m_aVoc[k], m_aImp[k], m_aVmp[k], m_aRs[k], m_aEta[k], m_aRh[k], m_aI0[k], m_aIph[k], m_aLnGpGSTC[k], m_aW01[k], m_aW02[k]);
+    // }
 }
 
 /********************************************************************************/
@@ -1573,10 +1616,10 @@ void AdaptiveModel::getArgsForCalcLM(ArgsForCalcLM &afcLM) const{
 void AdaptiveModel::getAMParams(double amp[6]) const{
     amp[0] = m_g;
     amp[1] = m_t;
-    amp[2] = m_VocSTC;
-    amp[3] = m_IscSTC;
-    amp[4] = m_VmpSTC;
-    amp[5] = m_ImpSTC;
+    amp[2] = m_IscSTC;
+    amp[3] = m_VocSTC;
+    amp[4] = m_ImpSTC;
+    amp[5] = m_VmpSTC;
 }
 
 /**    ******************************************************************/

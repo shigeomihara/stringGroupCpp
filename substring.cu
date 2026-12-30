@@ -15,7 +15,7 @@
  *  出力：m_gc, m_amInit, m_G, m_T, m_Tkel, m_kT, m_etabVt, m_Ib0, m_lnIb0
  *  関数呼び出し：AdaptiveModelのコンストラクター    *******************************/
 Substring::Substring(GlobalConstants &gcc, double GG, double TT)
-    :m_gc{gcc}, m_amInit{gcc,GG,TT,false}, m_G{GG}, m_T{TT}{
+    :m_gc{gcc}, m_amInit{gcc,GG,TT}, m_G{GG}, m_T{TT}{
     m_Tkel = TT+273.15;
     m_kT = 1.380649E-23*m_Tkel;
     m_etabVt = 1.1*m_kT/1.602176634E-19;

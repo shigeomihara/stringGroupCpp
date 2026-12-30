@@ -10,7 +10,7 @@
 GlobalConstants::GlobalConstants(bool haveGPU):
     sh{haveGPU}{
     this->haveGPU = haveGPU;
-    sh.setSTCValues(IscSTC, VocSTC, ImpSTC, VmpSTC);
+    sh.setSTCValues(IscSTC, VocSTC/Ns, ImpSTC, VmpSTC/Ns);
 }
 
 GlobalConstants::GlobalConstants(bool haveGPU, std::string kataban)

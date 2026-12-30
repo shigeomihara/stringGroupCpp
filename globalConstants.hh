@@ -32,9 +32,11 @@ public:
     const int Ns {60};
     const int Ns_sub {20};   // the number of cells in a substring
     
-    static const int S {5};   // the number of strings in a stringGroup
+    // static const int S {5};   // the number of strings in a stringGroup
+    static const int S {1};   // the number of strings in a stringGroup
     const int STrue {84};   // the number of strings in a stringGroup
-    static const int L {14*3};   // the number of substrings in a string
+    static const int LTrue {14*3};   // the number of substrings in a string
+    static const int L {2*3};   // the number of substrings in a string
 
     // static const int K {4};   // ストリング群のパラメータ推定をする測定データ時間数
     static const int K {6};   // ストリング群のパラメータ推定をする測定データ時間数
@@ -44,10 +46,10 @@ public:
     // SearchHistoryLM shLM;
 
     const double randSize {0.01};  // StringGroup::distSTCParams()
-    const double threshSearchResult {0.003};  // do calcLM if minDist smaller than this.
+    const double threshDoLM {0.003};  // do calcLM if minDist smaller than this.
     // const double EmaxLM {1.4};  // Maximum error allowed for LM algorithm
     const double EmaxLM {1.5};  // Maximum error allowed for LM algorithm, 2026.12.29
-    const double threshMinDist {5.0e-5};  // Consider minDist==0.0 if smaller than this
+    const double threshMinDist {1.0e-10};  // Consider minDist==0.0 if smaller than this
     
     bool haveGPU {false};  // GPUを使わないときは、これをfalseにする
 

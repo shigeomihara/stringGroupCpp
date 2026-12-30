@@ -71,6 +71,9 @@ double SearchHistoryAM::absMaxDist(SearchResult &sr1, SearchResult &sr2){
 
 /**********************************************************/
 int SearchHistoryAM::nearestSearchResult(SearchResult &sr, double &minAbsDist){
+    // printf("m_IscSTC_MD=%g, m_VocSTC_MD=%g, m_ImpSTC_MD=%g, m_VmpSTC_MD=%g\n",
+    // 	   m_IscSTC_MD, m_VocSTC_MD, m_ImpSTC_MD, m_VmpSTC_MD);///////////////t
+    // exit(0);///////////////////t
     double minDist {std::numeric_limits<double>::infinity()};
     int minIndex {-1};
     for(int i=0; i<m_vsr.size(); i++){
@@ -111,12 +114,18 @@ int SearchHistoryAM::nearestSearchResult(SearchResult &sr, double &minAbsDist){
 
 /**********************************************************/
 bool SearchResult::equal(SearchResult &sr){
-    if(Isc==sr.Isc && Voc==sr.Voc && Imp==sr.Imp
-       && Vmp==sr.Vmp && Tkel==sr.Tkel
-       && absA0==sr.absA0 && absB0==sr.absB0){
-        // printf("SearchResutl.equal() true: Isc=%g, sr.Isc=%g\n", Isc, sr.Isc);//////////////////////t
+    // if(Isc==sr.Isc && Voc==sr.Voc && Imp==sr.Imp
+    //    && Vmp==sr.Vmp && Tkel==sr.Tkel
+    //    && absA0==sr.absA0 && absB0==sr.absB0){
+    // printf("SearchResutl.equal() true: Isc=%g, sr.Isc=%g\n", Isc, sr.Isc);//////////////////////t
+    double thresh {1.0e-10};
+    if(std::abs(Isc-sr.Isc)<thresh
+       && std::abs(Voc-sr.Voc)<thresh
+       && std::abs(Imp-sr.Imp)<thresh
+       && std::abs(Vmp-sr.Vmp)<thresh
+       && std::abs(Tkel-sr.Tkel)<thresh)  // don't care about absA0 and absB0
         return true;
-    } else return false;
+    else return false;
 }
 
 // /*********************************************************/

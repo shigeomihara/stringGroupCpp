@@ -21,12 +21,12 @@ struct SLPairForJ{
     int l;  // Substring number
     int paramNum; // 0,1,2,...,5  g,t,VocSTC,IscSTC,VmpSTC,ImpSTC
     double delta;
-    // double gOrig;
-    // double tOrig;
-    // double VocSTCOrig;
-    // double IscSTCOrig;
-    // double VmpSTCOrig;
-    // double ImpSTCOrig;
+    double g;
+    double t;
+    double IscSTC;
+    double VocSTC;
+    double ImpSTC;
+    double VmpSTC;
 };
 
 class StringGroup{
