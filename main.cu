@@ -14,6 +14,7 @@
 
 #include "globalConstants.hh"
 #include "PCSData.hh"
+#include "myCalendar.hh"
 // #include "adaptiveModel.hh"  /////////////////t
 // #include "LambertWhara.hh"
 // #include "substring.hh"  ///////////////////t
@@ -167,7 +168,19 @@ void stringGroupParamEstim2(GlobalConstants &gc){
     double I[GlobalConstants::K], V[GlobalConstants::K];
     std::string Time[GlobalConstants::K];
 
+    MyCalendar myCalStart;
+    std::string str {"2019/5/7/12:00"};
+    myCalStart.set(str);
+    MyCalendar myCalEnd;
+    str = "2019/5/10/14:00";
+    myCalEnd.set(str);
+    MyCalendar myCal;
+
     for(int i=0; i<=pd.G.size()-gc.K; i+=gc.K){
+	myCal.set(pd.Time[i]);
+	if(myCal.before(myCalStart)) continue;
+	if(myCal.after(myCalEnd)) break;
+	
         for(int k=0; k<gc.K; k++){
             G[k] = pd.G[i+k];
             T[k] = pd.T[i+k];
@@ -179,7 +192,9 @@ void stringGroupParamEstim2(GlobalConstants &gc){
         }
 	
         sg.paramEstim2(G, T, I, V, Time);
-	break;//////////////////////t
+	
+	gc.sh.saveFile();
+	// break;//////////////////////t
     }	
 }
 

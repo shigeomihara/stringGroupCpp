@@ -57,6 +57,15 @@ private:
     double getE(double X[GlobalConstants::K], int s, int l);
     void amCalcGPU();
     bool haveSL(std::vector<SLPair> vsl, int s, int ll);
+    void calcJ(double J[GlobalConstants::K][GlobalConstants::S * GlobalConstants::L *6],
+	       const double V[GlobalConstants::K],
+	       const double Is[GlobalConstants::S][GlobalConstants::K]);
+    void calcJ_LM_GPU(const std::vector<SLPairForJ> vsl, 
+		      const std::vector<ArgsForCalcLM> vafcLM,
+		      const double V[GlobalConstants::K],
+		      const double Is[GlobalConstants::S][GlobalConstants::K],
+		      std::vector<SLPairForJ> vsl_calc,
+		      double J[GlobalConstants::K][GlobalConstants::S*GlobalConstants::L*6]);
     
     double m_aG[GlobalConstants::K], m_aT[GlobalConstants::K];
     double m_aIsg[GlobalConstants::K], m_aVsg[GlobalConstants::K];
@@ -93,6 +102,10 @@ public:
     void paramEstim2(double G[], double T[], double I[], double V[], std::string Time[]);
 
     void distSTCParams();
+    void getAMPs(double amps[GlobalConstants::S][GlobalConstants::L][6]);
+    void setAMPs(double amps[GlobalConstants::S][GlobalConstants::L][6],
+		 bool doSetVarsA0B0=true);
+    void saveFileGT5Params(std::string Time[]);
 };
 
 #if !defined(UBUNTU)

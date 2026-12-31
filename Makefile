@@ -77,7 +77,7 @@ cleanUbuntu:
 
 # MSI PC, Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope Process
 zip:
-	powershell Compress-Archive -Update -Path ".\*.cu", "*.hh", ".\Makefile", "*.ps1", "*.odt", "*.cc", "*.h", "*.sh", "Graphs", "Dat", "Doc", "Python"  -DestinationPath ".\stringGroupCpp.zip"
+	powershell Compress-Archive -Update -Path ".\*.cu", "*.hh", ".\Makefile", "*.ps1", "*.odt", "*.cc", "*.h", "*.sh", "Graphs", "Dat", "Doc", "Python"  -DestinationPath "..\stringGroupCpp.zip"
 
 tar:
 	tar cvjf stringGroupCpp.tar.bz2 *.cu *.hh Makefile *.ps1 *.odt *.cc *.h *.sh Graphs/ Dat/ Doc/ Python/

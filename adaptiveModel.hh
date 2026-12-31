@@ -218,7 +218,7 @@ public:
     void refreshImaxVmax();
 
     void setSTCparams(double X[4]);
-    void setAMParams(const double amp[6]);
+    void setAMParams(const double amp[6], bool doSetVarsA0B0=true);
     void setAMParams(const double g, const double t, const double IscSTC,
 		     const double VocSTC, const double ImpSTC, const double VmpSTC);
 

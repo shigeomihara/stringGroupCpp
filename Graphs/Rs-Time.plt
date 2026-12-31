@@ -15,7 +15,7 @@ set grid
 set xdata time
 
 set timefmt "%Y/%m/%d/%H:%M"
-set xrange ["2019/5/8/9:0":"2019/5/10/16:0"]
+set xrange ["2019/5/7/59:0":"2019/5/31/17:0"]
 #set xrange ["2019/5/7/9:0":"2019/5/7/16:0"]
 set yrange [kagen:zyougen]
 
@@ -27,10 +27,10 @@ set ytics font "Arial,11"
 #set y2tics font "Arial,11"
 
 set terminal png enhanced font "Arial,10"
-set output "Rs-TimeSim.png"
+set output "Rs-TimeSim_Rs_Value.png"
 
 set datafile separator comma
 #set datafile separator ", "
 
-plot "../Dat/GTIVTimeSim.dat" using 1:($8) with linespoints pt 7 lc "blue" ps 0.5 axes x1y1 title "{/Arial:Italic=20 Rs}" at 0.8, 0.9,\
- "../Dat/GTIVTimeSim.dat" using 1:($9) with linespoints pt 7 lc "red" ps 0.5 axes x1y2 title "{/Arial:Italic=20 RsSim}" at 0.8, 0.83
+plot "../Dat/GTIVTimeSim_Rs_Value.dat" using 1:($10) with linespoints pt 7 lc "blue" ps 0.5 axes x1y1 title "{/Arial:Italic=20 Rs}" at 0.8, 0.9,\
+ "../Dat/GTIVTimeSim.dat" using 1:($11) with linespoints pt 7 lc "red" ps 0.5 axes x1y2 title "{/Arial:Italic=20 RsSim}" at 0.8, 0.83

@@ -1533,7 +1533,7 @@ void AdaptiveModel::setSTCparams(double X[4]){
 }
 
 /********************************************************************************/
-void AdaptiveModel::setAMParams(const double amp[6]){
+void AdaptiveModel::setAMParams(const double amp[6], bool doSetVarsA0B0){
     m_g = amp[0];
     m_t = amp[1];
     m_IscSTC = amp[2];
@@ -1541,8 +1541,10 @@ void AdaptiveModel::setAMParams(const double amp[6]){
     m_ImpSTC = amp[4];
     m_VmpSTC = amp[5];
 
-    setVars();
-    calcA0B0();
+    if(doSetVarsA0B0){
+	setVars();
+	calcA0B0();
+    }
 }
 /*****************************************************************/
 void AdaptiveModel::setAMParams(const double g, const double t, const double IscSTC,

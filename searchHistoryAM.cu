@@ -215,7 +215,10 @@ void SearchHistoryAM::saveFile(){
 	   << m_vsr[i].Emin <<std::endl; 
     }
     fs.close();
+    
     printf("SearchHistoryAM::saveFile(), %zd lines added to file '%s'.\n", m_vsr.size()-m_fileLineNum, m_fileName.c_str());///////////////////
+    
+    m_fileLineNum = m_vsr.size();
 }
 
 // /***************************************************************/
