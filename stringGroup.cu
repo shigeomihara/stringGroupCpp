@@ -64,14 +64,16 @@ void StringGroup::distSTCParams(){
     refreshMaxMin();
 }
 
-/*******************************************************************************/
-void StringGroup::amCalcGPU(){
+/********* return maxEmin (=INFINITY means error) **********************/
+double StringGroup::amCalcGPU(){
+    double maxEmin {0.0};
+    
     std::vector<SLPair> vsl;  // (s,l)'s for which calcLM by GPU will be done
     std::vector<ArgsForCalcLM> vafcLM;
     
     std::vector<SLPair> vsl_calc;  // (s,l)'s for which calcLM by GPU won't be done
 
-    // printf("StringGroup::amCalcGPU(): ");//////////////////
+    // printf("StringGroup::amCalcGPU()\n");//////////////////
     for(int s=0; s<m_vsm.size(); s++){
 	// printf("s=%d, ", s);//////////////////
         for(int l=0; l<m_vsm[s].m_vss.size(); l++){
@@ -79,8 +81,11 @@ void StringGroup::amCalcGPU(){
             int minIndex;
             double minDist = m_vsm[s].m_vss[l].m_vam[0].calcSR(minIndex);
             SLPair sl {s, l, minIndex};
-            
-            if(minDist > 0.0 && minDist < m_gc.threshDoLM
+
+	    if(minDist <= m_gc.threshMinDist){
+		double Emin {m_gc.sh.m_vsr[minIndex].Emin};
+		if(Emin > maxEmin) maxEmin = Emin;
+            }else if(minDist > m_gc.threshMinDist && minDist < m_gc.threshDoLM
 	       && m_vsm[s].m_vss[l].m_vam[0].calcRh(m_gc.sh.m_vsr[minIndex].Rs,
 						    m_gc.sh.m_vsr[minIndex].eta) >= 0.0
 	      ){
@@ -91,7 +96,7 @@ void StringGroup::amCalcGPU(){
                 afcLM.Rs = m_gc.sh.m_vsr[minIndex].Rs;
                 afcLM.eta = m_gc.sh.m_vsr[minIndex].eta;
                 vafcLM.push_back(afcLM);
-            }else if(minDist > 0.0){
+            }else if(minDist > m_gc.threshMinDist){
                 vsl_calc.push_back(sl);
             }
         }
@@ -245,6 +250,7 @@ void StringGroup::amCalcGPU(){
             if(m_gc.sh.haveSearchResult(sr) < 0){
                 m_gc.sh.m_vsr.push_back(sr);  // save a search result in the history
             }
+	    if(h_E[i] > maxEmin) maxEmin = h_E[i];
         }else{
 	    // printf("(%d,%d,%d,%g), ", vsl[i].s, vsl[i].l, h_good[i], h_E[i]);//////////t
             vsl_calc.push_back(vsl[i]);
@@ -272,16 +278,21 @@ void StringGroup::amCalcGPU(){
 
     if(vsl_calc.size()>0){
 	// printf("do AdaptiveModel.calc(), (s,l)= ");///////////////////
-	for(int s=0; s<m_vsm.size(); s++){
-	    for(int ll=0; ll<m_vsm[s].m_vss.size(); ll++){
-		if(haveSL(vsl_calc, s, ll)){
-		    // printf("(%d,%d), ", s, ll);//////////////////
-		    m_vsm[s].m_vss[ll].m_vam[0].calc();
-		}
-	    }
+	// for(int s=0; s<m_vsm.size(); s++){
+	//     for(int ll=0; ll<m_vsm[s].m_vss.size(); ll++){
+	// 	if(haveSL(vsl_calc, s, ll)){
+	for(int i=0; i<vsl_calc.size(); i++){
+	    // printf("(%d,%d), ", vsl_calc[i].s, vsl_calc[i].l);//////////////////
+	    double Emin = m_vsm[vsl_calc[i].s].m_vss[vsl_calc[i].l].m_vam[0].calc();
+	    if(Emin > maxEmin) maxEmin = Emin;
 	}
+	// 	}
+	//     }
+	// }
 	// printf("\n");/////////////////////
     }
+
+    return maxEmin;
 }
 
 /*************************************************************************/
@@ -422,7 +433,8 @@ __global__ void CalcLM_GPU(double *d_Rs, double *d_eta, double *d_Voc, double *d
     d_Iph[idx] = Iph;
     
     // if(Rs>=0.0 && eta>=0.0 && Rh>=0.0 && I0>=0.0 && Iph>=0.0) d_good[idx] = true;
-    if(Rh>=0.0 && I0>=0.0 && Iph>=0.0) d_good[idx] = true;
+    if(isfinite(Rh) && isfinite(I0) && isfinite(Iph)
+       && Rh>=0.0 && I0>=0.0 && Iph>=0.0) d_good[idx] = true;
     else d_good[idx] = false;
     
     d_E[idx] = CalcE_GPU(Rs, eta, Voc, Isc, Vmp, Imp, Tkel, NsVt, W01, W02,
@@ -1078,14 +1090,17 @@ void StringGroup::paramEstim2(double G[], double T[], double Imeas[], double V[]
 	}
     }
 
-    double lambda {0.0};
-    for(int i=0; i<SL6; i++) lambda += JTJ[i][i];
-    lambda *= 1.0e-3/(SL6*m_gc.K);
-    printf("Initial lambda=%g\n", lambda);///////////////////t
-
+    // double lambda {0.0};
+    // if(m_lambda < 0.0){  // initial
+    m_lambda = 0.0;
+    for(int i=0; i<SL6; i++) m_lambda += JTJ[i][i];
+    m_lambda *= 1.0e-3/(SL6*m_gc.K);
+    printf("Initial m_lambda=%g\n", m_lambda);///////////////////t
+    
     double ampsOrig[GlobalConstants::S][GlobalConstants::L][6];
     getAMPs(ampsOrig);
-    
+
+    bool breakFlag {false};
     while(true){
 	double epsilon[m_gc.K];
 	for(int k=0; k < m_gc.K; k++) epsilon[k] = I[k]-Imeas[k];
@@ -1102,7 +1117,7 @@ void StringGroup::paramEstim2(double G[], double T[], double Imeas[], double V[]
 	double amps[GlobalConstants::S][GlobalConstants::L][6];
 	
 	while(true){
-	    for(int i=0; i<SL6; i++) a[i][i] = JTJ[i][i]+lambda;
+	    for(int i=0; i<SL6; i++) a[i][i] = JTJ[i][i]+m_lambda;
 
 	    double aa[(GlobalConstants::S*GlobalConstants::L*6)*(GlobalConstants::S*GlobalConstants::L*6)];
 	    int ii {0};
@@ -1128,35 +1143,54 @@ void StringGroup::paramEstim2(double G[], double T[], double Imeas[], double V[]
 		}
 	    }
 
-	    setAMPs(amps, true);
-	    
+	    setAMPs(amps, false);
+
+	    bool finiteMaxEmin {true};
+	    printf("(Imeas[k], I[k]): ");///////////////t
 	    for(int k=0; k < m_gc.K; k++){
-		setGT(G[k], T[k], !(m_gc.haveGPU));
-		if(m_gc.haveGPU) amCalcGPU();
+		setGT(G[k], T[k], !(m_gc.haveGPU));  // todo maxEmin for noGPU
+		if(m_gc.haveGPU){
+		    double maxEmin = amCalcGPU();
+		    if(!std::isfinite(maxEmin)){
+			finiteMaxEmin = false;
+			printf("maxEmin == INFINITY");////////////t
+			break;
+		    }
+		}
 		refreshMaxMin();
 		I[k] = getI(V[k]);
+		printf("k=%d (%g, %g), ", k, Imeas[k], I[k]);//////////////////t
 	    }
-	    
+	    printf("\n");////////////////////////t
+
 	    double Ecur {0.0};
 	    double Enew {0.0};
-	    for(int k=0; k<m_gc.K; k++){
-		Ecur += epsilon[k]*epsilon[k];
-		Enew += (I[k]-Imeas[k])*(I[k]-Imeas[k]);
+	    if(finiteMaxEmin){
+		for(int k=0; k<m_gc.K; k++){
+		    Ecur += epsilon[k]*epsilon[k];
+		    Enew += (I[k]-Imeas[k])*(I[k]-Imeas[k]);
+		}
+		printf("##### %s: m_lambda=%g, Ecur=%g -----> Enew=%g #####\n", Time[0].c_str(), m_lambda, Ecur, Enew);///////////////t
 	    }
-	    printf("##### lambda=%g, Ecur=%g -----> Enew=%g #####\n", lambda, Ecur, Enew);///////////////t
-
-	    if(Enew < Ecur){
-		lambda *= 0.1;
+	    
+	    if(finiteMaxEmin && Enew < Ecur){
+		m_lambda *= 0.1;
 		break;
 	    }else{
-		lambda *= 10.0;
-                if(lambda >= std::numeric_limits<double>::max()/1000.0){
-		    printf("Too large lambda in StringGroup::paramEstim2()\n");
-                    // exit(0);////////////////////t
-                    return;////////////////////t
+		m_lambda *= 10.0;
+                //if(m_lambda >= std::numeric_limits<double>::max()/1000.0){
+                if(m_lambda >= 1.0e50){
+		    // printf("Too large m_lambda in StringGroup::paramEstim2()\n");
+		    printf("Cannot find Delta[] to decrease E\n");
+		    setAMPs(ampsOrig, true);
+		    breakFlag = true;
                 }
 	    }
+	    
+	    if(breakFlag) break;
 	} // while(true) inside
+
+	if(breakFlag) break;
 
 	double sqrAmpsOrig {0.0};
 	double sqrDelta {0.0};

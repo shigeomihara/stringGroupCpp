@@ -48,7 +48,8 @@ public:
     const double randSize {0.01};  // StringGroup::distSTCParams()
     const double threshDoLM {0.003};  // do calcLM if minDist smaller than this.
     // const double EmaxLM {1.4};  // Maximum error allowed for LM algorithm
-    const double EmaxLM {1.5};  // Maximum error allowed for LM algorithm, 2026.12.29
+    // const double EmaxLM {1.5};  // Maximum error allowed for LM algorithm, 2026.12.29
+    const double EmaxLM {1.6};  // Maximum error allowed for LM algorithm, 2026.12.29
     const double threshMinDist {1.0e-10};  // Consider minDist==0.0 if smaller than this
     
     bool haveGPU {false};  // GPUÇégÇÌÇ»Ç¢Ç∆Ç´ÇÕÅAÇ±ÇÍÇfalseÇ…Ç∑ÇÈ

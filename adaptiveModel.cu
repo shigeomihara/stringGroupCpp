@@ -387,8 +387,12 @@ double AdaptiveModel::calc(bool doLM){
         }else{
             // printf("meshSearch(), \n");/////////////////////////t
             Emin = meshSearch();
+	    // printf("meshSearch: Rs=%g, eta=%g, Rh=%g, I0=%g, Iph=%g, Emin=%g\n",
+	    // 	   m_Rs, m_eta, m_Rh, m_I0, m_Iph, Emin);////////////t
         }
     }
+
+    // if(!std::isfinite(Emin)) printf("Emin=Infinity\n");///////////////////t
 
     // printf("saveSearchResult=%d\n", saveSearchResult);///////////////////////t
     if(saveSearchResult){
@@ -650,6 +654,8 @@ double AdaptiveModel::meshSearch(){
     m_I0 = calcI0(m_Rs, m_eta, m_Rh);
     m_Iph = calcIph(m_Rs, m_eta, m_Rh);
 
+    if(m_I0 == 0.0) Emin = INFINITY;  // 2027.1.1,  I0==0.0 is bad
+
     // mallocÇ≈ämï€ÇµÇΩÉÅÉÇÉäÇÃâï˙
     free(Rs0nth);
     free(eta0nth);
@@ -782,7 +788,8 @@ __global__ void Search(double *d_Rs0nth, double *d_eta0nth,
             }
       
             double I0 = I01*oneXY;
-            if( !isfinite(I0) || I0<0.0) continue;
+            // if( !isfinite(I0) || I0<0.0) continue;
+            if( !isfinite(I0) || I0 <= 0.0) continue;  // 2027.1.1 I0==0.0 is bad
 
             // IphÇÃåvéZ
             double Iph = I01*XoneXY +Voc/Rh;

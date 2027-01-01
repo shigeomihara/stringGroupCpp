@@ -169,10 +169,11 @@ void stringGroupParamEstim2(GlobalConstants &gc){
     std::string Time[GlobalConstants::K];
 
     MyCalendar myCalStart;
-    std::string str {"2019/5/7/12:00"};
+    std::string str {"2019/5/5/12:00"};
+    // std::string str {"2019/5/7/12:54"};
     myCalStart.set(str);
     MyCalendar myCalEnd;
-    str = "2019/5/10/14:00";
+    str = "2019/5/7/16:00";
     myCalEnd.set(str);
     MyCalendar myCal;
 
