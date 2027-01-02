@@ -8,5 +8,7 @@ sklearn-env/
 *.bz2
 *.cpp
 *.o
+Dat/searchHistoryAM_GPU.dat*
+Dat/searchHistoryAM_NoGPU.dat*
 
 

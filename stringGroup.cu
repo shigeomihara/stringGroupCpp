@@ -1064,14 +1064,16 @@ void StringGroup::paramEstim2(double G[], double T[], double Imeas[], double V[]
 	setGT(G[k], T[k], !(m_gc.haveGPU));
 	if(m_gc.haveGPU) amCalcGPU();
         refreshMaxMin();
-        I[k] = getI(V[k]);
-        printf("%s, k=%d, G=%g, T=%g, Imeas=%g, V=%g --> I=%g\n",
-	       Time[k].c_str(), k, G[k], T[k], Imeas[k], V[k], I[k]);////////////t
-
+	
+        I[k] = 0.0;
 	for(int s=0; s<m_vsm.size(); s++){
 	    // printf("s=%d, ", s);//////////////////t
 	    Is[s][k] = m_vsm[s].getI(V[k]);
+	    I[k] += Is[s][k];
 	}
+	
+        printf("%s, k=%d, G=%g, T=%g, Imeas=%g, V=%g --> I=%g\n",
+	       Time[k].c_str(), k, G[k], T[k], Imeas[k], V[k], I[k]);////////////t
     }
 
     double J[GlobalConstants::K][GlobalConstants::S*GlobalConstants::L*6];
@@ -1086,38 +1088,42 @@ void StringGroup::paramEstim2(double G[], double T[], double Imeas[], double V[]
 	    for(int k=0; k<m_gc.K; k++){
 		JTJ[i][j] += J[k][i]*J[k][j];
 	    }
-	    a[i][j] = JTJ[i][j];
 	}
     }
 
-    // double lambda {0.0};
-    // if(m_lambda < 0.0){  // initial
-    m_lambda = 0.0;
-    for(int i=0; i<SL6; i++) m_lambda += JTJ[i][i];
-    m_lambda *= 1.0e-3/(SL6*m_gc.K);
-    printf("Initial m_lambda=%g\n", m_lambda);///////////////////t
+    double lambda {0.0};
+    for(int i=0; i<SL6; i++) lambda += JTJ[i][i];
+    lambda *= 1.0e-3/(SL6*m_gc.K);
+    printf("Initial lambda=%g\n", lambda);///////////////////t
     
     double ampsOrig[GlobalConstants::S][GlobalConstants::L][6];
     getAMPs(ampsOrig);
 
     bool breakFlag {false};
-    while(true){
+    while(true){ // Outside loop
+	for(int i=0; i<SL6; i++){
+	    for(int j=0; j<SL6; j++){
+		a[i][j] = JTJ[i][j];
+	    }
+	}
+	
 	double epsilon[m_gc.K];
-	for(int k=0; k < m_gc.K; k++) epsilon[k] = I[k]-Imeas[k];
+	for(int k=0; k < m_gc.K; k++) epsilon[k] = Imeas[k]-I[k];
 
 	double b[GlobalConstants::S*GlobalConstants::L*6];
 	for(int i=0; i<SL6; i++){
 	    b[i] = 0.0;
 	    for(int k=0; k<m_gc.K; k++){
-		b[i] -= J[k][i]*epsilon[k];
+		b[i] += J[k][i]*epsilon[k];
 	    }
 	}
 
 	double Delta[GlobalConstants::S*GlobalConstants::L*6];
 	double amps[GlobalConstants::S][GlobalConstants::L][6];
 	
-	while(true){
-	    for(int i=0; i<SL6; i++) a[i][i] = JTJ[i][i]+m_lambda;
+	while(true){ // Inside loop
+	    
+	    for(int i=0; i<SL6; i++) a[i][i] = JTJ[i][i]+lambda;
 
 	    double aa[(GlobalConstants::S*GlobalConstants::L*6)*(GlobalConstants::S*GlobalConstants::L*6)];
 	    int ii {0};
@@ -1170,17 +1176,17 @@ void StringGroup::paramEstim2(double G[], double T[], double Imeas[], double V[]
 		    Ecur += epsilon[k]*epsilon[k];
 		    Enew += (I[k]-Imeas[k])*(I[k]-Imeas[k]);
 		}
-		printf("##### %s: m_lambda=%g, Ecur=%g -----> Enew=%g #####\n", Time[0].c_str(), m_lambda, Ecur, Enew);///////////////t
+		printf("##### %s: lambda=%g, Ecur=%g -----> Enew=%g #####\n", Time[0].c_str(), lambda, Ecur, Enew);///////////////t
 	    }
 	    
 	    if(finiteMaxEmin && Enew < Ecur){
-		m_lambda *= 0.1;
+		lambda *= 0.1;
 		break;
 	    }else{
-		m_lambda *= 10.0;
-                //if(m_lambda >= std::numeric_limits<double>::max()/1000.0){
-                if(m_lambda >= 1.0e50){
-		    // printf("Too large m_lambda in StringGroup::paramEstim2()\n");
+		lambda *= 10.0;
+                //if(lambda >= std::numeric_limits<double>::max()/1000.0){
+                if(lambda >= 1.0e50){
+		    // printf("Too large lambda in StringGroup::paramEstim2()\n");
 		    printf("Cannot find Delta[] to decrease E\n");
 		    setAMPs(ampsOrig, true);
 		    breakFlag = true;
@@ -1220,7 +1226,7 @@ void StringGroup::paramEstim2(double G[], double T[], double Imeas[], double V[]
 	    setGT(G[k], T[k], !(m_gc.haveGPU));
 	    if(m_gc.haveGPU) amCalcGPU();
 	    refreshMaxMin();
-	    // I[k] = getI(V[k]);
+	    I[k] = getI(V[k]);
 
 	    for(int s=0; s<m_vsm.size(); s++){
 		Is[s][k] = m_vsm[s].getI(V[k]);

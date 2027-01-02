@@ -71,7 +71,7 @@ private:
     double m_aIsg[GlobalConstants::K], m_aVsg[GlobalConstants::K];
 
     double m_bunbo;
-    double m_lambda {-1.0};
+    // double m_lambda {-1.0};
 public:
     std::vector<StringModel> m_vsm; // パラメータが変更されたストリング 0,1,2,...
     // Constructor
